@@ -20,7 +20,7 @@ const addCart = async (req, res) => {
     if (checkProduct) {
       const updatedCart = await cart.findOneAndUpdate(
         { product: newCart.product },
-        { $inc: { quantity: 1 } },
+        { $inc: { quantity: newCart.quantity } },
         { new: true }
       );
       return res.status(200).json(updatedCart);
@@ -33,4 +33,42 @@ const addCart = async (req, res) => {
   }
 };
 
-module.exports = { listCart, addCart };
+const removeCart = async (req, res) => {
+  try {
+    const { _id } = req.body;
+    console.log(_id);
+    const product = await cart.findOne({ _id: _id });
+    console.log(product);
+    console.log(product.quantity);
+    if (product.quantity > 1) {
+      console.log("hahaha");
+      const update = await cart.findByIdAndUpdate(
+        _id,
+        {
+          $inc: { quantity: -1 },
+        },
+        { new: true }
+      );
+      return res.status(200).json(update);
+    }
+    await cart.findByIdAndDelete(_id);
+    res.status(200).json({ message: "remove" });
+  } catch (error) {
+    console.error(error.message);
+    res.status(500).json({ message: error });
+  }
+};
+
+const clean = async (req, res) => {
+  try {
+    const { _id } = req.body;
+    console.log(_id);
+    const product = await cart.findByIdAndDelete({ _id: _id });
+    res.status(200).json({ message: "clean success" });
+  } catch (error) {
+    console.error(error.message);
+    res.status(500).json({ message: error });
+  }
+};
+
+module.exports = { listCart, addCart, removeCart, clean };
