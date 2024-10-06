@@ -1,0 +1,67 @@
+const Account = require("../models/Account");
+const role = require("../models/Role");
+const jwt = require("jsonwebtoken");
+
+const SigupAccount = async (req, res) => {
+  try {
+    const { account, password, roles } = req.body;
+    console.log(req.body);
+    const user = new Account({
+      account,
+      password,
+      roles,
+    });
+    if (!roles) {
+      console.log("vo");
+      const findRole = await role.findOne({ roleName: "user" });
+      console.log(findRole);
+      user.roles = findRole._id;
+    } else {
+      console.log("not");
+      const findRole = await role.findOne({ roleName: roles });
+      console.log(findRole);
+      user.roles = findRole._id;
+    }
+    if (password == null) {
+      res.status(400).send({
+        message: "Password can not be empty",
+      });
+      return;
+    }
+    const UserNew = await user.save();
+    res.status(200).send({ user: UserNew });
+  } catch (err) {
+    console.log(err);
+    res.status(500).send({
+      message: err.message,
+    });
+  }
+};
+
+const SigInAccount = async (req, res) => {
+  const { account, password } = req.body;
+  const userFind = await Account.findOne({ account: account });
+  const result = await Account.comparePassword(password, userFind.password);
+  if (!result) {
+    res.status(401).send({ message: "Invalid account or password" });
+    return;
+  }
+  const secret = process.env.SECRET_KEY;
+  const setTime = { expiresIn: "1h" };
+  console.log(userFind._id);
+  const tokens = jwt.sign({ id: userFind._id }, secret, setTime);
+  res.status(200).send({
+    message: "Login success",
+    token: tokens,
+  });
+};
+
+const Test = async (req, res) => {
+  const tem = await Account.find();
+  res.status(200).send({
+    message: "Test",
+    data: tem,
+  });
+};
+
+module.exports = { SigupAccount, SigInAccount, Test };

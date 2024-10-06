@@ -11,6 +11,4 @@ const roles = new mongoose.Schema(
   { versionKey: false }
 );
 
-
-
 module.exports = mongoose.model("Role", roles);

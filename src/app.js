@@ -7,6 +7,7 @@ const userRouter = require("./router/user.routes");
 const productRouter = require("./router/product.routes");
 const cartRouter = require("./router/cart.routes");
 const categoryRouter = require("./router/category.routes");
+const account = require("./router/account.routes");
 const app = express();
 
 require("dotenv").config();
@@ -24,5 +25,6 @@ app.use("/API/user", userRouter.routes);
 app.use("/API/product", productRouter.routes);
 app.use("/API/cart", cartRouter.routes);
 app.use("/API/category", categoryRouter.routes);
+app.use("/API/account", account.routes);
 app.use(express.urlencoded({ extended: false }));
 module.exports = app;
