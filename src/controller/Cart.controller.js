@@ -1,8 +1,9 @@
 const cart = require("../models/Cart.model");
+const product = require("../models/Product.model");
 
 const listCart = async (req, res, next) => {
   try {
-    const cartList = await cart.find();
+    const cartList = await cart.find().populate("product");
     res.status(200).json(cartList);
   } catch (error) {
     console.error(error);
@@ -36,7 +37,7 @@ const addCart = async (req, res) => {
 const removeCart = async (req, res) => {
   try {
     const { _id } = req.body;
-    console.log(_id);
+    console.log("toi", _id);
     const product = await cart.findOne({ _id: _id });
     console.log(product);
     console.log(product.quantity);
@@ -62,7 +63,6 @@ const removeCart = async (req, res) => {
 const clean = async (req, res) => {
   try {
     const { _id } = req.body;
-    console.log(_id);
     const product = await cart.findByIdAndDelete({ _id: _id });
     res.status(200).json({ message: "clean success" });
   } catch (error) {

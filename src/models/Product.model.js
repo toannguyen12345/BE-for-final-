@@ -20,6 +20,10 @@ const productSchema = mongoose.Schema(
       required: true,
       min: 0,
     },
+    IMG: {
+      type: String,
+      required: true,
+    },
     category: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "category",
