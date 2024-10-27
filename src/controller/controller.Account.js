@@ -41,15 +41,21 @@ const SigupAccount = async (req, res) => {
 const SigInAccount = async (req, res) => {
   const { account, password } = req.body;
   const userFind = await Account.findOne({ account: account });
+  if (!userFind) {
+    res.status(401).send({ message: "Account not found" });
+    return;
+  }
+  
   const result = await Account.comparePassword(password, userFind.password);
   if (!result) {
     res.status(401).send({ message: "Invalid account or password" });
     return;
   }
+  
   const secret = process.env.SECRET_KEY;
   const setTime = { expiresIn: "1h" };
-  console.log(userFind._id);
   const tokens = jwt.sign({ id: userFind._id }, secret, setTime);
+  
   res.status(200).send({
     message: "Login success",
     token: tokens,
