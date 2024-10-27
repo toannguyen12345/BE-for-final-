@@ -1,6 +1,7 @@
 const axios = require("axios");
 const moment = require("moment");
 const CryptoJS = require("crypto-js");
+const cart = require("../models/Cart.model");
 
 const config = {
   app_id: "2553",
@@ -10,18 +11,20 @@ const config = {
 };
 
 // Hàm tạo đối tượng order
-const createOrder = (totalPay) => {
+const createOrder = (totalPay, productIds) => {
   const transID = Math.floor(Math.random() * 1000000);
   return {
     app_id: config.app_id,
     app_trans_id: `${moment().format("YYMMDD")}_${transID}`, // Tạo mã giao dịch
     app_user: "user123",
     app_time: Date.now(), // milliseconds
-    item: JSON.stringify([]),
+    item: JSON.stringify(productIds),
     embed_data: JSON.stringify({ redirecturl: "http://localhost:5173/" }),
     amount: totalPay,
     description: `Fresh&Clean - Payment for the order #${transID}`,
     bank_code: "zalopayapp",
+    callback_url:
+      "https://16b0-2405-4802-b541-e320-c0c4-4791-b1cf-8661.ngrok-free.app/API/Payment/callback",
   };
 };
 
@@ -47,22 +50,22 @@ const calculateMac = (order) => {
 };
 
 const payment = async (req, res) => {
-  console.log("tét", req.body.totalPayment);
-  const totalPay = req.body.totalPayment;
+  const { totalPayment, productIds } = req.body;
+  console.log("toi", totalPayment, productIds);
 
-  if (!totalPay) {
-    return res.status(400).json({ error: "Total payment is required" });
+  if (!totalPayment || !productIds) {
+    return res
+      .status(400)
+      .json({ error: "Total payment and product IDs are required" });
   }
 
-  // Tạo order từ tổng số tiền thanh toán
-  const order = createOrder(totalPay);
+  const order = createOrder(totalPayment, productIds);
 
-  // Tính toán mã mac
   order.mac = calculateMac(order);
 
   try {
     const response = await axios.post(config.endpoint, null, { params: order });
-    console.log(response);
+    console.log("Payment response:", response.data);
     return res.status(200).json(response.data);
   } catch (error) {
     console.error(
@@ -75,4 +78,45 @@ const payment = async (req, res) => {
   }
 };
 
-module.exports = { payment };
+const callbackPayment = async (req, res) => {
+  let result = {};
+
+  try {
+    const dataStr = req.body.data;
+    const reqMac = req.body.mac;
+    const mac = CryptoJS.HmacSHA256(dataStr, config.key2).toString();
+
+    // Kiểm tra callback hợp lệ từ ZaloPay server
+    if (reqMac !== mac) {
+      result.return_code = -1;
+      result.return_message = "mac not equal";
+    } else {
+      // Thanh toán thành công, cập nhật trạng thái và xóa sản phẩm khỏi giỏ hàng
+      const dataJson = JSON.parse(dataStr);
+      const productIds = JSON.parse(dataJson.item);
+      console.log("productCallback", productIds);
+
+      console.log("Product IDs to remove from cart:", productIds);
+
+      // Giả sử bạn có model Cart, sử dụng lệnh để xóa sản phẩm khỏi giỏ hàng:
+      await cart.deleteMany({
+        _id: { $in: productIds },
+      });
+
+      console.log(
+        "Updated order status = success where app_trans_id =",
+        dataJson["app_trans_id"]
+      );
+
+      result.return_code = 1;
+      result.return_message = "success";
+    }
+  } catch (ex) {
+    result.return_code = 0; // ZaloPay server sẽ callback lại (tối đa 3 lần)
+    result.return_message = ex.message;
+  }
+
+  res.json(result);
+};
+
+module.exports = { payment, callbackPayment };
