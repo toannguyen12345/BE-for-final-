@@ -59,6 +59,8 @@ const SigInAccount = async (req, res) => {
   res.status(200).send({
     message: "Login success",
     token: tokens,
+    userId: userFind._id,
+    roles: userFind.roles
   });
 };
 
