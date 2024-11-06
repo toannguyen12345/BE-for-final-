@@ -1,0 +1,83 @@
+const Account = require("../models/Account");
+const Role = require("../models/Role");
+const jwt = require("jsonwebtoken");
+const bcrypt = require("bcrypt");
+
+const Verify = async (req, res, next) => {
+  const authHeader = req.headers["authorization"];
+  console.log(authHeader);
+  if (!authHeader) {
+    return res.status(401).send({ message: "No token provided." });
+  }
+  const token = authHeader.split(" ")[1];
+  console.log(token);
+  jwt.verify(token, process.env.SECRET_KEY, function (err, decoded) {
+    if (err) {
+      return res.status(403).send({ message: "Unauthorized." });
+    }
+    req.userId = decoded.id;
+    console.log(decoded.id);
+    next();
+  });
+};
+
+const IsAdmin = async (req, res, next) => {
+  try {
+    const temp = req.userId;
+    const user = await Account.findOne({ _id: temp });
+
+    if (!user) {
+      return res.status(404).send({ message: "User not found." });
+    }
+
+    const role = await Role.findOne({ roleName: "admin" });
+
+    if (!role) {
+      return res.status(404).send({ message: "Admin role not found." });
+    }
+
+    if (user.roles.toString() === role._id.toString()) {
+      next();
+    } else {
+      return res
+        .status(403)
+        .send({ message: "Unauthorized: Admin role required." });
+    }
+  } catch (err) {
+    console.error("Error in IsAdmin middleware:", err);
+    return res.status(500).send({ message: "Internal Server Error." });
+  }
+};
+
+const IsUser = async (req, res, next) => {
+  try {
+    const temp = req.userId;
+    console.log("t", temp);
+    const user = await Account.findOne({ _id: temp });
+    console.log("u", user);
+
+    if (!user) {
+      return res.status(404).send({ message: "User not found." });
+    }
+
+    const role = await Role.findOne({ roleName: "user" });
+    console.log("r", role);
+
+    if (!role) {
+      return res.status(404).send({ message: "User role not found." });
+    }
+
+    if (user.roles.toString() === role._id.toString()) {
+      next();
+    } else {
+      return res
+        .status(403)
+        .send({ message: "Unauthorized: User role required." });
+    }
+  } catch (err) {
+    console.error("Error in Isuser middleware:", err);
+    return res.status(500).send({ message: "Internal Server Error." });
+  }
+};
+
+module.exports = { Verify, IsAdmin, IsUser };
