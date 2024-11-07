@@ -18,7 +18,12 @@ const userSchema = mongoose.Schema(
       type: String,
       required: true,
     },
+    IMG: {
+      type: String,
+      required: false,
+    },
   },
   { versionKey: false }
 );
+
 module.exports = mongoose.model("User", userSchema);
