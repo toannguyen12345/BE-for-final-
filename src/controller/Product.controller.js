@@ -44,6 +44,7 @@ const listProduct = async (req, res, next) => {
 
 const addProduct = async (req, res, next) => {
   try {
+    console.log("Tét", req.body);
     const newProduct = new product({
       productName: req.body.productName,
       productDescription: req.body.productDescription,
@@ -53,7 +54,7 @@ const addProduct = async (req, res, next) => {
     });
 
     if (req.file) {
-      const imageName = `${req.body.productName.replace(/ /g, "_")}`;
+      const imageName = `${req.body.productName}`;
       const imgRef = ref(storage, `files/${imageName}`);
 
       const metadata = {
@@ -129,7 +130,7 @@ const updateProductById = async (req, res, next) => {
     if (!existingProduct) {
       return res.status(404).json({ message: "Product not found" });
     }
-    let newImageName = `${req.body.productName.replace(/ /g, "_")}`;
+    let newImageName = `${req.body.productName}`;
     if (
       req.file ||
       (req.body.productName &&

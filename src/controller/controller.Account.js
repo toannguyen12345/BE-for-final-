@@ -1,26 +1,31 @@
 const Account = require("../models/Account");
+const User = require("../models/User.model");
 const role = require("../models/Role");
 const jwt = require("jsonwebtoken");
 
 const SigupAccount = async (req, res) => {
   try {
-    const { account, password, roles } = req.body;
+    const { account, password, roles, userName, userEmail } = req.body;
     console.log(req.body);
     const user = new Account({
       account,
       password,
       roles,
     });
+    const userNew = new User({
+      userName,
+      userEmail,
+    });
     if (!roles) {
       console.log("vo");
       const findRole = await role.findOne({ roleName: "user" });
       console.log(findRole);
-      user.roles = findRole._id;
+      user.roles = [findRole._id];
     } else {
       console.log("not");
       const findRole = await role.findOne({ roleName: roles });
       console.log(findRole);
-      user.roles = findRole._id;
+      user.roles = [findRole._id];
     }
     if (password == null) {
       res.status(400).send({
@@ -29,6 +34,7 @@ const SigupAccount = async (req, res) => {
       return;
     }
     const UserNew = await user.save();
+    await userNew.save();
     res.status(200).send({ user: UserNew });
   } catch (err) {
     console.log(err);
@@ -39,20 +45,24 @@ const SigupAccount = async (req, res) => {
 };
 
 const SigInAccount = async (req, res) => {
-  const { account, password } = req.body;
-  const userFind = await Account.findOne({ account: account });
+  const { account, password, userName, userEmail } = req.body;
+  const userFind = await Account.findOne({ account }).populate("roles");
   const result = await Account.comparePassword(password, userFind.password);
   if (!result) {
     res.status(401).send({ message: "Invalid account or password" });
     return;
   }
+  const roleNames = userFind.roles.map((role) => role.roleName);
   const secret = process.env.SECRET_KEY;
   const setTime = { expiresIn: "1h" };
-  console.log(userFind._id);
-  const tokens = jwt.sign({ id: userFind._id }, secret, setTime);
+  const token = jwt.sign(
+    { id: userFind._id, roles: roleNames },
+    secret,
+    setTime
+  );
   res.status(200).send({
     message: "Login success",
-    token: tokens,
+    token: token,
   });
 };
 

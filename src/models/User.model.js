@@ -8,15 +8,15 @@ const userSchema = mongoose.Schema(
     },
     userBirthDay: {
       type: String,
-      required: true,
+      required: false,
     },
     userEmail: {
       type: String,
-      required: true,
+      required: false,
     },
     userAddress: {
       type: String,
-      required: true,
+      required: false,
     },
     IMG: {
       type: String,
