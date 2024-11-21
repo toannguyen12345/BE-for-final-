@@ -9,7 +9,7 @@ routes.delete("/delete/:id", distributorController.deleteDistributorByID);
 routes.get("/findByName/:name", distributorController.findDistributorByName);
 routes.put(
     "/updateByID/:id",
-    upload.single("distributor-image"),
+    upload.single("IMG"),
     distributorController.updateDistributorByID
   );
 routes.get("/findByID/:id",distributorController.findDistributorByID);

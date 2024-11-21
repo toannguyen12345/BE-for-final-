@@ -9,7 +9,7 @@ routes.get("/findByName/:name", productController.findProductByName);
 routes.delete("/deleteByID/:id", productController.deleteProductById);
 routes.put(
   "/updateByID/:id",
-  upload.single("product-image"),
+  upload.single("IMG"),
   productController.updateProductById
 );
 routes.get("/findByID/:id", productController.findProductByID);

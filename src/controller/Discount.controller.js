@@ -3,13 +3,14 @@ const Discount = require("../models/Discount.model");
 
 const addDiscount = async (req, res, next) => {
   try {
-    const { discountName, discountCode, discountValue, expiryDate, discountType } = req.body;
+    const { discountName, discountCode, discountValue, startDate,expiryDate, discountType } = req.body;
 
   
     const newDiscount = new Discount({
       discountName,
       discountCode,
       discountValue,
+      startDate,
       expiryDate,
       discountType,
     });
@@ -55,6 +56,18 @@ const findDiscountByName = async (req, res, next) => {
     console.log("Find Discount By Name:", name);
     const foundDiscounts = await Discount.find({
       discountName: new RegExp(name, "i"),
+    });
+    res.status(200).send({ foundDiscounts });
+  } catch (error) {
+    next(error);
+  }
+};
+const findDiscountByCode = async (req, res, next) => {
+  try {
+    const code = req.params.code;
+    console.log("Find Discount By code:", code);
+    const foundDiscounts = await Discount.find({
+      discountCode: new RegExp(code, "i"),
     });
     res.status(200).send({ foundDiscounts });
   } catch (error) {
@@ -110,4 +123,5 @@ module.exports = {
   findDiscountByName,
   updateDiscountByID,
   findDiscountByID,
+  findDiscountByCode,
 };

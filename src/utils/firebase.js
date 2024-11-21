@@ -3,7 +3,7 @@ const serviceAccount = require("./path-to-your-service-account-file.json");
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
-  storageBucket: "your-project-id.appspot.com", // Thay bằng storage bucket của bạn
+  storageBucket: "your-project-id.appspot.com",
 });
 
 const bucket = admin.storage().bucket();

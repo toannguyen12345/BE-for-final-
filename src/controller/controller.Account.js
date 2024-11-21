@@ -52,7 +52,7 @@ const SigInAccount = async (req, res) => {
     res.status(401).send({ message: "Invalid account or password" });
     return;
   }
-  const roleNames = userFind.roles.map((role) => role.roleName);
+  
   const secret = process.env.SECRET_KEY;
   const setTime = { expiresIn: "1h" };
   const token = jwt.sign(
