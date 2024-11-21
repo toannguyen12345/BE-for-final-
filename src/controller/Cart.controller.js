@@ -1,5 +1,5 @@
 const cart = require("../models/Cart.model");
-const product = require("../models/Product.model");
+const product = require("../models/Product.model");         
 const { storage } = require("../configs/firebase");
 const {
   ref,

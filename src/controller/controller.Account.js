@@ -7,14 +7,16 @@ const SigupAccount = async (req, res) => {
   try {
     const { account, password, roles, userName, userEmail } = req.body;
     console.log(req.body);
+    const userNew = new User({
+      userName,
+      userEmail,
+    });
+    const savedUserNew = await userNew.save();
     const user = new Account({
       account,
       password,
       roles,
-    });
-    const userNew = new User({
-      userName,
-      userEmail,
+      user: savedUserNew._id,
     });
     if (!roles) {
       console.log("vo");
@@ -34,7 +36,6 @@ const SigupAccount = async (req, res) => {
       return;
     }
     const UserNew = await user.save();
-    await userNew.save();
     res.status(200).send({ user: UserNew });
   } catch (err) {
     console.log(err);
@@ -47,6 +48,7 @@ const SigupAccount = async (req, res) => {
 const SigInAccount = async (req, res) => {
   const { account, password, userName, userEmail } = req.body;
   const userFind = await Account.findOne({ account }).populate("roles");
+  const idUserFind = await Account.findOne({ account }).populate("user");
   const result = await Account.comparePassword(password, userFind.password);
   if (!result) {
     res.status(401).send({ message: "Invalid account or password" });
@@ -56,7 +58,7 @@ const SigInAccount = async (req, res) => {
   const secret = process.env.SECRET_KEY;
   const setTime = { expiresIn: "1h" };
   const token = jwt.sign(
-    { id: userFind._id, roles: roleNames },
+    { id: idUserFind.user._id, roles: roleNames },
     secret,
     setTime
   );
