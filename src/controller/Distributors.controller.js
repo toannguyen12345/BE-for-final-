@@ -15,7 +15,7 @@ const deleteFileIfExists = (filePath) => {
 
 const addDistributor = async (req, res) => {
   try {
-    const { distributorName, distributorEmail, distributorPhone, distributorAddress } = req.body;
+    const { distributorName, distributorEmail, distributorPhone, distributorAddress,distributorCountry } = req.body;
 
     if (await Distributor.findOne({ distributorEmail })) {
       return res.status(409).json({ message: "Email đã tồn tại. Vui lòng sử dụng email khác." });
@@ -30,6 +30,7 @@ const addDistributor = async (req, res) => {
       distributorEmail,
       distributorPhone,
       distributorAddress,
+      distributorCountry,
       IMG: req.file ? req.file.filename : null,
     });
 

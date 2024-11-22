@@ -20,10 +20,10 @@ const distributorSchema = mongoose.Schema(
       type: String,
       required: true,
     },
-    // distributorCountry: {
-    //   type: String,
-    //   required: true,
-    // },
+    distributorCountry: {
+      type: String,
+      required: true,
+    },
     IMG: {
       type: String,
       required: false,

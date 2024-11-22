@@ -11,12 +11,13 @@ const accountRouter = require("./router/account.routes");
 const paymentRouter = require("./router/payment.routes");
 const discountRouter = require("./router/discount.routes");
 const distributorRouter = require("./router/distributor.routes");
+const account=require("./router/account.routes")
 require("dotenv").config();
 const app = express();
 const axios = require("axios").default; // npm install axios
 const CryptoJS = require("crypto-js"); // npm install crypto-js
 const moment = require("moment"); // npm install moment
-const paymentRouter = require("./router/payment.routes");
+
 
 app.use(compression());
 app.set("json spaces", 4);
