@@ -46,26 +46,33 @@ const SigupAccount = async (req, res) => {
 };
 
 const SigInAccount = async (req, res) => {
-  const { account, password, userName, userEmail } = req.body;
-  const userFind = await Account.findOne({ account }).populate("roles");
-  const idUserFind = await Account.findOne({ account }).populate("user");
-  const result = await Account.comparePassword(password, userFind.password);
-  if (!result) {
-    res.status(401).send({ message: "Invalid account or password" });
-    return;
+  try {
+    const { account, password, userName, userEmail } = req.body;
+    const userFind = await Account.findOne({ account }).populate("roles");
+    const idUserFind = await Account.findOne({ account }).populate("user");
+    const result = await Account.comparePassword(password, userFind.password);
+    if (!result) {
+      res.status(401).send({ message: "Invalid account or password" });
+      return;
+    }
+    const roleNames = userFind.roles.map((role) => role.roleName);
+    const secret = process.env.SECRET_KEY;
+    const setTime = { expiresIn: "1h" };
+    const token = jwt.sign(
+      { id: idUserFind.user._id, roles: roleNames },
+      secret,
+      setTime
+    );
+    res.status(200).send({
+      message: "Login success",
+      token: token,
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(500).send({
+      message: err.message,
+    });
   }
-  const roleNames = userFind.roles.map((role) => role.roleName);
-  const secret = process.env.SECRET_KEY;
-  const setTime = { expiresIn: "1h" };
-  const token = jwt.sign(
-    { id: idUserFind.user._id, roles: roleNames },
-    secret,
-    setTime
-  );
-  res.status(200).send({
-    message: "Login success",
-    token: token,
-  });
 };
 
 const Test = async (req, res) => {
