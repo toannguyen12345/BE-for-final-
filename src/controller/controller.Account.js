@@ -7,7 +7,10 @@ const SigupAccount = async (req, res) => {
   try {
     const { account, password, roles, userName, userEmail } = req.body;
     console.log(req.body);
-
+    const checkAccount = await Account.findOne({ account: account });
+    if (checkAccount) {
+      return res.status(409).json({ message: "Account already exists" });
+    }
     const userNew = new User({
       userName,
       userEmail,
