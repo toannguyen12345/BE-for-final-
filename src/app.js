@@ -14,7 +14,9 @@ const CryptoJS = require("crypto-js"); // npm install crypto-js
 const moment = require("moment"); // npm install moment
 const paymentRouter = require("./router/payment.routes");
 const http = require("http");
+const { Socket } = require("socket.io");
 const server = http.createServer(app);
+const verifyScoket = require("./middleware/socket");
 
 // APP INFO
 const config = {
@@ -33,34 +35,27 @@ app.use(
     origin: "*",
   })
 );
-const socketIo = require("socket.io")(server, {
-  cors: {
-    origin: "*",
-  },
-});
-socketIo.use((socket, next) => {
-  const token = socket.handshake.query.token;
-  // Xác thực token ở đây
-  jwt.verify(token, "YOUR_SECRET_KEY", function (err, decoded) {
-    if (err) return next(new Error("Authentication error"));
-    socket.decoded = decoded;
-    next();
-  });
-});
-socketIo.on("connection", (socket) => {
-  console.log("New client connected" + socket.id);
+// const socketIo = require("socket.io")(server, {
+//   cors: {
+//     origin: "*",
+//   },
+// });
 
-  socket.emit("getId", socket.id);
+// socketIo.use(verifyScoket);
+// socketIo.on("connection", (socket) => {
+//   console.log("New client connected" + socket.id);
 
-  socket.on("sendDataClient", function (data) {
-    console.log(data);
-    socketIo.emit("sendDataServer", { data });
-  });
+//   socket.emit("getId", socket.id);
 
-  socket.on("disconnect", () => {
-    console.log("Client disconnected");
-  });
-});
+//   socket.on("sendDataClient", function (data) {
+//     console.log(data);
+//     socketIo.emit("sendDataServer", { data });
+//   });
+
+//   socket.on("disconnect", () => {
+//     console.log("Client disconnected");
+//   });
+// });
 
 app.use("/API/user", userRouter.routes);
 app.use("/API/product", productRouter.routes);
