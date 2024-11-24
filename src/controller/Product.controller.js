@@ -15,10 +15,12 @@ const listProduct = async (req, res, next) => {
   try {
     const products = await Product.find({});
     const updatedProduct = products.map((product) => {
-      const productObj = product.toObject();  
+      const productObj = product.toObject();
       if (productObj.IMG) {
         const imagePath = resolveImagePath("products", productObj.IMG);
-        productObj.IMG = fs.existsSync(imagePath) ? `/uploads/products/${productObj.IMG}` : null;
+        productObj.IMG = fs.existsSync(imagePath)
+          ? `/uploads/products/${productObj.IMG}`
+          : null;
       }
       return productObj;
     });
@@ -60,7 +62,9 @@ const findProductByName = async (req, res, next) => {
     res.status(200).json({ products });
   } catch (error) {
     console.error("Error finding products by name:", error);
-    res.status(500).json({ message: "Internal Server Error", error: error.message });
+    res
+      .status(500)
+      .json({ message: "Internal Server Error", error: error.message });
   }
 };
 
@@ -74,13 +78,15 @@ const deleteProductById = async (req, res, next) => {
     }
 
     if (product.IMG) {
-      deleteFileIfExists(resolveImagePath("products", product.IMG));  // Sửa: đổi từ 'user.IMG' thành 'Product.IMG'
+      deleteFileIfExists(resolveImagePath("products", product.IMG)); // Sửa: đổi từ 'user.IMG' thành 'Product.IMG'
     }
 
     res.status(200).json({ message: "Product deleted successfully" });
   } catch (error) {
     console.error("Error deleting product:", error);
-    res.status(500).json({ message: "Internal Server Error", error: error.message });
+    res
+      .status(500)
+      .json({ message: "Internal Server Error", error: error.message });
   }
 };
 
@@ -101,8 +107,13 @@ const updateProductById = async (req, res, next) => {
       }
 
       let newFileName = req.file.filename;
-      if (updates.productName && updates.productName !== existingProduct.productName) {
-        const newImageName = updates.productName.split(" ").join("_") + path.extname(req.file.filename);
+      if (
+        updates.productName &&
+        updates.productName !== existingProduct.productName
+      ) {
+        const newImageName =
+          updates.productName.split(" ").join("_") +
+          path.extname(req.file.filename);
         const oldImagePath = resolveImagePath("products", req.file.filename);
         const newImagePath = resolveImagePath("products", newImageName);
         fs.renameSync(oldImagePath, newImagePath);
@@ -113,14 +124,18 @@ const updateProductById = async (req, res, next) => {
       updates.IMG = newFileName;
     }
 
-    const updatedProduct = await Product.findByIdAndUpdate(ID, updates, { new: true });
+    const updatedProduct = await Product.findByIdAndUpdate(ID, updates, {
+      new: true,
+    });
     res.status(200).json({
       message: "Product updated successfully",
       product: updatedProduct,
     });
   } catch (error) {
     console.error("Error updating product:", error);
-    res.status(500).json({ message: "Internal Server Error", error: error.message });
+    res
+      .status(500)
+      .json({ message: "Internal Server Error", error: error.message });
   }
 };
 
@@ -135,12 +150,16 @@ const findProductByID = async (req, res) => {
     const productObj = product.toObject();
     if (productObj.IMG) {
       const imagePath = resolveImagePath("products", productObj.IMG);
-      productObj.IMG = fs.existsSync(imagePath) ? `/uploads/products/${productObj.IMG}` : null;
+      productObj.IMG = fs.existsSync(imagePath)
+        ? `/uploads/products/${productObj.IMG}`
+        : null;
     }
     res.status(200).json({ Product: productObj });
   } catch (error) {
     console.error("Error finding product by ID:", error);
-    res.status(500).json({ message: "Internal Server Error", error: error.message });
+    res
+      .status(500)
+      .json({ message: "Internal Server Error", error: error.message });
   }
 };
 
