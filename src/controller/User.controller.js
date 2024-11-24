@@ -1,20 +1,23 @@
 const mongoose = require("mongoose");
 const User = require("../models/User.model");
-const { storage } = require("../configs/firebase");
-const {
-  ref,
-  uploadBytes,
-  listAll,
-  getDownloadURL,
-  deleteObject,
-} = require("firebase/storage");
+const path = require("path");
+const fs = require("fs");
+const appRoot = require("app-root-path");
 
-const addUser = async (req, res, next) => {
+const resolveImagePath = (folder, filename) =>
+  path.join(appRoot.path, "uploads", folder, filename);
+
+const deleteFileIfExists = (filePath) => {
+  if (fs.existsSync(filePath)) {
+    fs.unlinkSync(filePath);
+  }
+};
+
+const addUser = async (req, res) => {
   try {
     const { userName, userBirthDay, userEmail, userAddress } = req.body;
 
-    const existingUser = await User.findOne({ userEmail });
-    if (existingUser) {
+    if (await User.findOne({ userEmail })) {
       return res.status(409).json({ message: "Email already exists" });
     }
 
@@ -23,17 +26,8 @@ const addUser = async (req, res, next) => {
       userBirthDay,
       userEmail,
       userAddress,
+      IMG: req.file ? req.file.filename : null,
     });
-
-    if (req.file) {
-      const imageName = `${userName.replace(/ /g, "_")}.jpg`;
-      const imgRef = ref(storage, `user/${imageName}`);
-      const metadata = {
-        contentType: req.file.mimetype,
-      };
-      await uploadBytes(imgRef, req.file.buffer, metadata);
-      newUser.IMG = imageName;
-    }
 
     const savedUser = await newUser.save();
     res.status(201).json({
@@ -41,149 +35,80 @@ const addUser = async (req, res, next) => {
       user: savedUser,
     });
   } catch (error) {
-    if (error.name === 'ValidationError') {
-      const errors = Object.values(error.errors).map(err => err.message);
-      return res.status(422).json({ message: "Validation error", errors });
-    }
-
-    res.status(500).json({
-      message: "Internal Server Error",
-      error: error.message,
-    });
+    console.error("Error adding user:", error);
+    res.status(500).json({ message: "Internal Server Error", error: error.message });
   }
 };
 
-const listUsers = async (req, res, next) => {
+const listUsers = async (req, res) => {
   try {
     const users = await User.find({});
-    const imagesRef = ref(storage, "user");
-    const imageFilesSnapshot = await listAll(imagesRef);
-    const imageMap = new Map();
-
-    for (const imageRef of imageFilesSnapshot.items) {
-      const imageName = imageRef.name;
-      const userName = imageName.split("_")[0];
-      const imgUrl = await getDownloadURL(imageRef);
-      if (!imageMap.has(userName)) {
-        imageMap.set(userName, imgUrl);
+    const updatedUsers = users.map((user) => {
+      const userObj = user.toObject();
+      if (userObj.IMG) {
+        const imagePath = resolveImagePath("users", userObj.IMG);
+        userObj.IMG = fs.existsSync(imagePath) ? `/uploads/users/${userObj.IMG}` : null;
       }
-    }
-
-    const updatedUsers = users.map((us) => {
-      if (imageMap.has(us.userName)) {
-        return { ...us.toObject(), IMG: imageMap.get(us.userName) };
-      } else {
-        return us.toObject();
-      }
+      return userObj;
     });
 
-    res.status(200).send({ users: updatedUsers });
+    res.status(200).json({ users: updatedUsers });
   } catch (error) {
-    next(error);
+    console.error("Error listing users:", error);
+    res.status(500).json({ message: "Internal Server Error" });
   }
 };
 
-const deleteUserByID = async (req, res, next) => {
+const deleteUserByID = async (req, res) => {
   try {
     const ID = req.params.id;
-    const deleteUser = await User.findByIdAndDelete(ID);
-    if (!deleteUser) return res.status(404).send({ message: "User not found" });
-    if (deleteUser.IMG) {
-      const imgRef = ref(storage, `user/${deleteUser.IMG}`);
-      await deleteObject(imgRef);
+
+    const user = await User.findByIdAndDelete(ID);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
     }
+
+    if (user.IMG) {
+      deleteFileIfExists(resolveImagePath("users", user.IMG));
+    }
+
     res.status(200).json({ message: "User deleted successfully" });
   } catch (error) {
-    next(error);
-  }
-};
-
-const findUserByName = async (req, res, next) => {
-  try {
-    const name = req.params.name;
-    const findUser = await User.find({
-      userName: new RegExp(name, "i"),
-    });
-    res.status(200).send({ findUser });
-  } catch (error) {
-    next(error);
-  }
-};
-
-const findUserByID = async (req, res, next) => {
-  try {
-    const id = req.params.id;
-    if (!id) {
-      return res.status(400).send({ message: "ID is required" });
-    }
-    const findUser = await User.findById(id);
-    if (!findUser) {
-      return res.status(404).send({ message: "User not found" });
-    }
-
-    const imagesRef = ref(storage, "user");
-    const imageFilesSnapshot = await listAll(imagesRef);
-    const imageMap = new Map();
-
-    for (const imageRef of imageFilesSnapshot.items) {
-      const imageName = imageRef.name;
-      const userName = imageName.split("_")[0];
-      const imgUrl = await getDownloadURL(imageRef);
-      if (!imageMap.has(userName)) {
-        imageMap.set(userName, imgUrl);
-      }
-    }
-    if (imageMap.has(findUser.userName)) {
-      findUser.IMG = imageMap.get(findUser.userName);
-    }
-    res.status(200).send({ User: findUser });
-  } catch (e) {
-    res.status(500).send({ message: "Internal server error" });
+    console.error("Error deleting user:", error);
+    res.status(500).json({ message: "Internal Server Error", error: error.message });
   }
 };
 
 const updateUserById = async (req, res) => {
   try {
     const ID = req.params.id;
-
-    if (!mongoose.Types.ObjectId.isValid(ID)) {
-      return res.status(400).json({ message: "Invalid user ID format" });
-    }
-
     const existingUser = await User.findById(ID);
+
     if (!existingUser) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    // Check for duplicate email
-    if (req.body.userEmail && req.body.userEmail !== existingUser.userEmail) {
-      const emailExists = await User.findOne({ userEmail: req.body.userEmail });
-      if (emailExists) {
-        return res.status(409).json({ message: "Email already exists" });
-      }
-    }
-
     const updates = { ...req.body };
+
     if (req.file) {
-      const newImageName = `${req.body.userName.replace(/ /g, "_")}.jpg`;
-      if (existingUser.IMG && existingUser.IMG !== newImageName) {
-        const oldImgRef = ref(storage, `user/${existingUser.IMG}`);
-        await deleteObject(oldImgRef);
+  
+      if (existingUser.IMG) {
+        deleteFileIfExists(resolveImagePath("users", existingUser.IMG));
       }
-      const newImgRef = ref(storage, `user/${newImageName}`);
-      const metadata = { contentType: req.file.mimetype };
-      await uploadBytes(newImgRef, req.file.buffer, metadata);
-      updates.IMG = newImageName;
+      let newFileName = req.file.filename;
+      if (updates.userName && updates.userName !== existingUser.userName) {
+        const newImageName = updates.userName.split(" ").join("_") + path.extname(req.file.filename);
+        const oldImagePath = resolveImagePath("users", req.file.filename);
+        const newImagePath = resolveImagePath("users", newImageName);
+        fs.renameSync(oldImagePath, newImagePath);
+
+        newFileName = newImageName;
+      }
+
+      updates.IMG = newFileName; 
     }
     const updatedUser = await User.findByIdAndUpdate(ID, updates, { new: true });
-
-
-    if (updatedUser.IMG) {
-      const imgRef = ref(storage, `user/${updatedUser.IMG}`);
-      updatedUser.IMG = await getDownloadURL(imgRef);
-    }
-
-    res.status(200).send({
+    res.status(200).json({
       message: "User updated successfully",
       user: updatedUser,
     });
@@ -192,12 +117,43 @@ const updateUserById = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error", error: error.message });
   }
 };
+const findUserByName = async (req, res) => {
+  try {
+    const name = req.params.name;
+    const users = await User.find({ userName: new RegExp(name, "i") });
+
+    res.status(200).json({ users });
+  } catch (error) {
+    console.error("Error finding user by name:", error);
+    res.status(500).json({ message: "Internal Server Error", error: error.message });
+  }
+};
+
+const findUserByID = async (req, res) => {
+  try {
+    const ID = req.params.id;
+    const user = await User.findById(ID);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    const userObj = user.toObject();
+    if (userObj.IMG) {
+      const imagePath = resolveImagePath("users", userObj.IMG);
+      userObj.IMG = fs.existsSync(imagePath) ? `/uploads/users/${userObj.IMG}` : null;
+    }
+    res.status(200).json({ user: userObj });
+  } catch (error) {
+    console.error("Error finding user by ID:", error);
+    res.status(500).json({ message: "Internal Server Error", error: error.message });
+  }
+};
 
 module.exports = {
   addUser,
   listUsers,
   deleteUserByID,
-  findUserByName,
   updateUserById,
+  findUserByName,
   findUserByID,
 };

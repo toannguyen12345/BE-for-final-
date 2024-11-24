@@ -8,5 +8,5 @@ routes.delete("/deleteByID/:id", discountController.deleteDiscountByID);
 routes.get("/findByName/:name", discountController.findDiscountByName);
 routes.put("/updateByID/:id", discountController.updateDiscountByID);
 routes.get("/findByID/:id", discountController.findDiscountByID);
-
+routes.get("/findByCode/:code",discountController.findDiscountByCode)
 module.exports = { routes };
