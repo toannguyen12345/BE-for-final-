@@ -26,10 +26,16 @@ const storage = multer.diskStorage({
   },
   filename: (req, file, cb) => {
     const identifier =
-      req.body.userName || req.body.productName || req.body.distributorName || "unknown";
+      req.body.userName ||
+      req.body.productName ||
+      req.body.distributorName ||
+      "unknown";
 
     // Tạo tên file duy nhất bằng cách thêm timestamp vào tên file
-    const fileName = `${identifier.replace(/ /g, "_")}_${Date.now()}${path.extname(file.originalname)}`;
+    const fileName = `${identifier.replace(
+      / /g,
+      "_"
+    )}_${Date.now()}${path.extname(file.originalname)}`;
     cb(null, fileName);
   },
 });

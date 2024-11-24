@@ -6,8 +6,8 @@ const Middleware = require("../middleware/Auth");
 
 routes.get(
   "/list",
-  Middleware.Verify,
-  Middleware.IsAdmin,
+  // Middleware.Verify,
+  // Middleware.IsAdmin,
   productController.listProduct
 );
 routes.post("/create", upload.single("IMG"), productController.addProduct);

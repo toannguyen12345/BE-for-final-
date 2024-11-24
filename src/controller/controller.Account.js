@@ -11,10 +11,7 @@ const SigupAccount = async (req, res) => {
     if (checkAccount) {
       return res.status(409).json({ message: "Account already exists" });
     }
-    const checkAccount = await Account.findOne({ account: account });
-    if (checkAccount) {
-      return res.status(409).json({ message: "Account already exists" });
-    }
+
     const userNew = new User({
       userName,
       userEmail,
@@ -64,7 +61,6 @@ const SigInAccount = async (req, res) => {
       return;
     }
     const roleNames = userFind.roles.map((role) => role.roleName);
-    const idUserFind = await Account.findOne({ account }).populate("user");
     const idUserFind = await Account.findOne({ account }).populate("user");
     const secret = process.env.SECRET_KEY;
     const setTime = { expiresIn: "1h" };
