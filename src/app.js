@@ -13,6 +13,8 @@ const axios = require("axios").default; // npm install axios
 const CryptoJS = require("crypto-js"); // npm install crypto-js
 const moment = require("moment"); // npm install moment
 const paymentRouter = require("./router/payment.routes");
+const http = require("http");
+const server = http.createServer(app);
 
 // APP INFO
 const config = {
@@ -31,6 +33,34 @@ app.use(
     origin: "*",
   })
 );
+const socketIo = require("socket.io")(server, {
+  cors: {
+    origin: "*",
+  },
+});
+socketIo.use((socket, next) => {
+  const token = socket.handshake.query.token;
+  // Xác thực token ở đây
+  jwt.verify(token, "YOUR_SECRET_KEY", function (err, decoded) {
+    if (err) return next(new Error("Authentication error"));
+    socket.decoded = decoded;
+    next();
+  });
+});
+socketIo.on("connection", (socket) => {
+  console.log("New client connected" + socket.id);
+
+  socket.emit("getId", socket.id);
+
+  socket.on("sendDataClient", function (data) {
+    console.log(data);
+    socketIo.emit("sendDataServer", { data });
+  });
+
+  socket.on("disconnect", () => {
+    console.log("Client disconnected");
+  });
+});
 
 app.use("/API/user", userRouter.routes);
 app.use("/API/product", productRouter.routes);
@@ -40,4 +70,4 @@ app.use("/API/account", account.routes);
 app.use("/API/Payment", paymentRouter.routes);
 app.use(express.urlencoded({ extended: false }));
 
-module.exports = app;
+module.exports = { app, server };
