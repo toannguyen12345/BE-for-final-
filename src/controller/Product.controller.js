@@ -22,7 +22,7 @@ const listProduct = async (req, res, next) => {
           ? `/uploads/products/${productObj.IMG}`
           : null;
       }
-      console.log(productObj.IMG);
+      console.log("1", productObj.IMG);
       return productObj;
     });
 
