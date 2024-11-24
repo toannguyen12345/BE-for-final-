@@ -78,7 +78,7 @@ const addProduct = async (req, res, next) => {
 
 const findProductByName = async (req, res, next) => {
   try {
-    const name = req.params.name;
+    const name = req.params.name.trim();
     console.log("findProductByName", name);
     const findProduct = await product.find({
       productName: new RegExp(name, "i"),

@@ -48,9 +48,18 @@ const SigupAccount = async (req, res) => {
 const SigInAccount = async (req, res) => {
   try {
     const { account, password, userName, userEmail } = req.body;
+    console.log(req.body);
+
+
     const userFind = await Account.findOne({ account }).populate("roles");
+    console.log(userFind);
+
     const idUserFind = await Account.findOne({ account }).populate("user");
+    console.log(idUserFind);
+
     const result = await Account.comparePassword(password, userFind.password);
+    console.log(result);
+    
     if (!result) {
       res.status(401).send({ message: "Invalid account or password" });
       return;
