@@ -7,7 +7,12 @@ const userRouter = require("./router/user.routes");
 const productRouter = require("./router/product.routes");
 const cartRouter = require("./router/cart.routes");
 const categoryRouter = require("./router/category.routes");
-const account = require("./router/account.routes");
+const accountRouter = require("./router/account.routes");
+const paymentRouter = require("./router/payment.routes");
+const discountRouter = require("./router/discount.routes");
+const distributorRouter = require("./router/distributor.routes");
+const account=require("./router/account.routes")
+require("dotenv").config();
 const app = express();
 const axios = require("axios").default; // npm install axios
 const CryptoJS = require("crypto-js"); // npm install crypto-js
@@ -63,6 +68,7 @@ app.use("/API/cart", cartRouter.routes);
 app.use("/API/category", categoryRouter.routes);
 app.use("/API/account", account.routes);
 app.use("/API/Payment", paymentRouter.routes);
-app.use(express.urlencoded({ extended: false }));
+app.use("/API/Discount", discountRouter.routes);
+app.use("/API/Distributor", distributorRouter.routes);
 
 module.exports = { app, server };
