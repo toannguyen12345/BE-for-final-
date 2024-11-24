@@ -15,6 +15,10 @@ const discountSchema = mongoose.Schema(
       required: true,
       min: 1,
     },
+    startDate: {
+      type: String,
+      required: true,
+    },
     expiryDate: {
       type: String,
       required: true,

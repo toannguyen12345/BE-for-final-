@@ -86,19 +86,19 @@ const callbackPayment = async (req, res) => {
     const reqMac = req.body.mac;
     const mac = CryptoJS.HmacSHA256(dataStr, config.key2).toString();
 
-    // Kiểm tra callback hợp lệ từ ZaloPay server
+
     if (reqMac !== mac) {
       result.return_code = -1;
       result.return_message = "mac not equal";
     } else {
-      // Thanh toán thành công, cập nhật trạng thái và xóa sản phẩm khỏi giỏ hàng
+   
       const dataJson = JSON.parse(dataStr);
       const productIds = JSON.parse(dataJson.item);
       console.log("productCallback", productIds);
 
       console.log("Product IDs to remove from cart:", productIds);
 
-      // Giả sử bạn có model Cart, sử dụng lệnh để xóa sản phẩm khỏi giỏ hàng:
+    
       await cart.deleteMany({
         _id: { $in: productIds },
       });
@@ -112,7 +112,7 @@ const callbackPayment = async (req, res) => {
       result.return_message = "success";
     }
   } catch (ex) {
-    result.return_code = 0; // ZaloPay server sẽ callback lại (tối đa 3 lần)
+    result.return_code = 0; 
     result.return_message = ex.message;
   }
 
