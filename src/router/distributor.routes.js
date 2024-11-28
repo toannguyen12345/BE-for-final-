@@ -1,0 +1,16 @@
+const distributorController = require("../controller/Distributors.controller");
+const express = require("express");
+const routes = express.Router();
+const upload = require("../middleware/ImageGGUpload");
+
+routes.get("/list", distributorController.listDistributors);
+routes.post("/create", upload.single("IMG"),distributorController.addDistributor);
+routes.delete("/delete/:id", distributorController.deleteDistributorByID);
+routes.get("/findByName/:name", distributorController.findDistributorByName);
+routes.put(
+    "/updateByID/:id",
+    upload.single("IMG"),
+    distributorController.updateDistributorByID
+  );
+routes.get("/findByID/:id",distributorController.findDistributorByID);
+module.exports = { routes };

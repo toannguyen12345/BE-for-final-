@@ -52,16 +52,13 @@ const IsAdmin = async (req, res, next) => {
 const IsUser = async (req, res, next) => {
   try {
     const temp = req.userId;
-    console.log("t", temp);
     const user = await Account.findOne({ _id: temp });
-    console.log("u", user);
 
     if (!user) {
       return res.status(404).send({ message: "User not found." });
     }
 
     const role = await Role.findOne({ roleName: "user" });
-    console.log("r", role);
 
     if (!role) {
       return res.status(404).send({ message: "User role not found." });
