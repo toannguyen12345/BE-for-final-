@@ -16,5 +16,5 @@ routes.post("/sigin", Account.SigInAccount);
 routes.get("/test", Middleware.Verify, Account.Test);
 routes.get("/user", Middleware.Verify, Middleware.IsUser, Account.Test);
 routes.get("/admin", Middleware.Verify, Middleware.IsAdmin, Account.Test);
-
+routes.get("/shipper", Middleware.Verify, Middleware.IsShipper, Account.Test);
 module.exports = { routes };

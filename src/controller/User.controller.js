@@ -148,6 +148,7 @@ const findUserByID = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error", error: error.message });
   }
 };
+
 // get id user để hiển thị userinformation
 const getUserById = async (req, res, next) => {
   try {

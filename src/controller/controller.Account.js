@@ -33,6 +33,8 @@ const SigupAccount = async (req, res) => {
       console.log(findRole);
       user.roles = [findRole._id];
     }
+
+    
     if (password == null) {
       res.status(400).send({
         message: "Password can not be empty",
