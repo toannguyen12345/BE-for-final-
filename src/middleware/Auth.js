@@ -1,24 +1,35 @@
+require('dotenv').config();
 const Account = require("../models/Account");
 const Role = require("../models/Role");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 
 const Verify = async (req, res, next) => {
-  const authHeader = req.headers["authorization"];
-  console.log(authHeader);
-  if (!authHeader) {
-    return res.status(401).send({ message: "No token provided." });
-  }
-  const token = authHeader.split(" ")[1];
-  console.log(token);
-  jwt.verify(token, process.env.SECRET_KEY, function (err, decoded) {
-    if (err) {
-      return res.status(403).send({ message: "Unauthorized." });
+  try {
+    const authHeader = req.headers["authorization"];
+    console.log("Auth header received:", authHeader ? "Present" : "Missing");
+    
+    if (!authHeader) {
+      return res.status(401).json({ message: "No token provided" });
     }
-    req.userId = decoded.id;
-    console.log(decoded.id);
-    next();
-  });
+    
+    const token = authHeader.split(" ")[1];
+    console.log("Token verification started");
+    
+    jwt.verify(token, process.env.SECRET_KEY, (err, decoded) => {
+      if (err) {
+        console.error("Token verification failed:", err.message);
+        return res.status(401).json({ message: "Invalid token" });
+      }
+      
+      console.log("Token verified successfully for userId:", decoded.id);
+      req.userId = decoded.id;
+      next();
+    });
+  } catch (error) {
+    console.error("Auth middleware error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
 };
 
 const IsAdmin = async (req, res, next) => {
