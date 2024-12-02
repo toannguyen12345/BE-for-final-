@@ -21,6 +21,9 @@ const http = require("http");
 const { Socket } = require("socket.io");
 const server = http.createServer(app);
 const verifyScoket = require("./middleware/socket");
+const {
+  initializeSocketServer,
+} = require("./controller/ChatWebsocket.controller.js");
 
 // APP INFO
 const config = {
@@ -39,28 +42,70 @@ app.use(
     origin: "*",
   })
 );
-// const socketIo = require("socket.io")(server, {
-//   cors: {
-//     origin: "*",
-//   },
-// });
-
+const socketIo = require("socket.io")(server, {
+  cors: {
+    origin: "*",
+  },
+});
+initializeSocketServer(socketIo);
+// let users = {
+//   admin: [],
+//   user: [],
+// };
 // socketIo.use(verifyScoket);
 // socketIo.on("connection", (socket) => {
-//   console.log("New client connected" + socket.id);
+//   if (socket.role) {
+//     let role = socket.role[0];
 
-//   socket.emit("getId", socket.id);
+//     if (role) {
+//       users[role].push(socket);
+//       console.log(
+//         "New client connected with role",
+//         role,
+//         "Socket ID:",
+//         socket.id
+//       );
+//     } else {
+//       console.error("Undefined or incorrect role for socket:", socket.id);
+//     }
+//   } else {
+//     console.error("Undefined or incorrect role for socket:", socket.id);
+//   }
+
+//   socket.emit("getId", socket.role);
+//   socket.emit("getIdAccount", socket.id);
 
 //   socket.on("sendDataClient", function (data) {
-//     console.log(data);
-//     socketIo.emit("sendDataServer", { data });
+//     console.log("du lieu nhan", data);
+//     if (users[data.to]) {
+//       users[data.to].forEach((s) => {
+//         s.emit(
+//           "sendDataServer",
+//           {
+//             sender: socket.role,
+//             content: data.content,
+//           },
+//           function () {
+//             console.log(
+//               "gui di sender :",
+//               socket.role,
+//               "conten:",
+//               data.content
+//             );
+//           }
+//         );
+//       });
+//     } else {
+//       console.log("Role not defined or no users connected with role:", data.to);
+//     }
 //   });
 
 //   socket.on("disconnect", () => {
+//     users[socket.role] = users[socket.role].filter((s) => s !== socket);
 //     console.log("Client disconnected");
 //   });
 // });
-
+app.use("/uploads", express.static("uploads"));
 app.use("/API/user", userRouter.routes);
 app.use("/API/product", productRouter.routes);
 app.use("/API/cart", cartRouter.routes);

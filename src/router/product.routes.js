@@ -10,11 +10,19 @@ routes.get(
   // Middleware.IsAdmin,
   productController.listProduct
 );
-routes.post("/create", upload.single("IMG"), productController.addProduct);
+routes.post(
+  "/create",
+  upload.single("IMG"),
+  Middleware.Verify,
+  Middleware.IsAdmin,
+  productController.addProduct
+);
 routes.get("/findByName/:name", productController.findProductByName);
 routes.delete("/deleteByID/:id", productController.deleteProductById);
 routes.put(
   "/updateByID/:id",
+  Middleware.Verify,
+  Middleware.IsAdmin,
   upload.single("IMG"),
   productController.updateProductById
 );
