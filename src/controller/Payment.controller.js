@@ -12,7 +12,8 @@ const config = {
   key2: "kLtgPl8HHhfvMuDHPwKfgfsY4Ydm9eIz",
   endpoint: "https://sb-openapi.zalopay.vn/v2/create",
   querytransaction: "https://sb-openapi.zalopay.vn/v2/query",
-  callback_url: "https://4854-116-110-93-20.ngrok-free.app/API/Payment/callback"
+  callback_url:
+    "https://4854-116-110-93-20.ngrok-free.app/API/Payment/callback",
 };
 
 const createOrder = (totalPay, productIds, userId) => {
@@ -25,7 +26,7 @@ const createOrder = (totalPay, productIds, userId) => {
     item: JSON.stringify(productIds),
     embed_data: JSON.stringify({
       redirecturl: "http://localhost:5173/user/history",
-      userId: userId
+      userId: userId,
     }),
     amount: totalPay,
     description: `Fresh&Clean - Payment for the order #${transID}`,
@@ -57,15 +58,21 @@ const calculateMac = (order) => {
 const payment = async (req, res) => {
   try {
     const { totalPayment, productIds, userId } = req.body;
-    console.log("Payment request received:", { totalPayment, productIds, userId });
+    console.log("Payment request received:", {
+      totalPayment,
+      productIds,
+      userId,
+    });
 
     // Lấy thông tin cart items và product IDs thực sự
     const cartItems = await Cart.find({
-      _id: { $in: productIds }
-    }).populate('product');
+      _id: { $in: productIds },
+    }).populate("product");
 
     // Lấy product IDs thực sự từ cart items
-    const actualProductIds = cartItems.map(item => item.product._id.toString());
+    const actualProductIds = cartItems.map((item) =>
+      item.product._id.toString()
+    );
     console.log("Actual product IDs:", actualProductIds);
 
     // Create ZaloPay order với product IDs thực sự
@@ -80,7 +87,7 @@ const payment = async (req, res) => {
     // (có thể dùng Redis hoặc temporary object)
     paymentMapping[order.app_trans_id] = {
       cartIds: productIds,
-      productIds: actualProductIds
+      productIds: actualProductIds,
     };
 
     return res.json(response.data);
@@ -88,14 +95,14 @@ const payment = async (req, res) => {
     console.error("Payment error:", error);
     return res.status(500).json({
       error: "Payment failed",
-      message: error.message
+      message: error.message,
     });
   }
 };
 
 const callbackPayment = async (req, res) => {
   let result = { return_code: 0, return_message: "failed" };
-  
+
   try {
     const dataStr = req.body.data;
     const reqMac = req.body.mac;
@@ -130,5 +137,36 @@ const callbackPayment = async (req, res) => {
 
   res.json(result);
 };
+const checkTransactionStatus = async (req, res) => {
+  try {
+    const { app_trans_id } = req.query;
+    if (!app_trans_id) {
+      return res.status(400).json({ error: "Transaction ID is required" });
+    }
 
-module.exports = { payment, callbackPayment };
+    const data = {
+      app_id: config.app_id,
+      app_trans_id: app_trans_id,
+    };
+
+    const mac = CryptoJS.HmacSHA256(
+      config.app_id + "|" + app_trans_id + "|" + config.key1,
+      config.key1
+    ).toString();
+
+    const response = await axios.post(config.querytransaction, {
+      ...data,
+      mac: mac,
+    });
+
+    return res.json(response.data);
+  } catch (error) {
+    console.error("Check status error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+};
+
+// Temporary storage for payment mapping
+const paymentMapping = {};
+
+module.exports = { payment, callbackPayment, checkTransactionStatus };

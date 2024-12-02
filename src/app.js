@@ -11,8 +11,8 @@ const accountRouter = require("./router/account.routes");
 const paymentRouter = require("./router/payment.routes");
 const discountRouter = require("./router/discount.routes");
 const distributorRouter = require("./router/distributor.routes");
-const account=require("./router/account.routes")
-const chatGPTRoutes = require('./router/ChatGPT.routes');
+const account = require("./router/account.routes");
+const chatGPTRoutes = require("./router/ChatGPT.routes");
 require("dotenv").config();
 const app = express();
 const axios = require("axios").default; // npm install axios
@@ -22,6 +22,7 @@ const http = require("http");
 const { Socket } = require("socket.io");
 const server = http.createServer(app);
 const verifyScoket = require("./middleware/socket");
+const { routes: orderRoutes } = require("./router/order.routes");
 const {
   initializeSocketServer,
 } = require("./controller/ChatWebsocket.controller.js");
@@ -33,20 +34,6 @@ const config = {
   key2: "kLtgPl8HHhfvMuDHPwKfgfsY4Ydm9eIz",
   endpoint: "https://sb-openapi.zalopay.vn/v2/create",
 };
-require("dotenv").config();
-const axios = require("axios").default; 
-const CryptoJS = require("crypto-js"); 
-const moment = require("moment"); 
-
-
-const { routes: orderRoutes } = require("./router/order.routes");
-
-app.use(cors({
-  origin: ['http://localhost:5173'],
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true
-}));
 app.use(compression());
 app.set("json spaces", 4);
 app.use(morgan("dev"));
@@ -62,75 +49,17 @@ const socketIo = require("socket.io")(server, {
   },
 });
 initializeSocketServer(socketIo);
-// let users = {
-//   admin: [],
-//   user: [],
-// };
-// socketIo.use(verifyScoket);
-// socketIo.on("connection", (socket) => {
-//   if (socket.role) {
-//     let role = socket.role[0];
-
-//     if (role) {
-//       users[role].push(socket);
-//       console.log(
-//         "New client connected with role",
-//         role,
-//         "Socket ID:",
-//         socket.id
-//       );
-//     } else {
-//       console.error("Undefined or incorrect role for socket:", socket.id);
-//     }
-//   } else {
-//     console.error("Undefined or incorrect role for socket:", socket.id);
-//   }
-
-//   socket.emit("getId", socket.role);
-//   socket.emit("getIdAccount", socket.id);
-
-//   socket.on("sendDataClient", function (data) {
-//     console.log("du lieu nhan", data);
-//     if (users[data.to]) {
-//       users[data.to].forEach((s) => {
-//         s.emit(
-//           "sendDataServer",
-//           {
-//             sender: socket.role,
-//             content: data.content,
-//           },
-//           function () {
-//             console.log(
-//               "gui di sender :",
-//               socket.role,
-//               "conten:",
-//               data.content
-//             );
-//           }
-//         );
-//       });
-//     } else {
-//       console.log("Role not defined or no users connected with role:", data.to);
-//     }
-//   });
-
-//   socket.on("disconnect", () => {
-//     users[socket.role] = users[socket.role].filter((s) => s !== socket);
-//     console.log("Client disconnected");
-//   });
-// });
 app.use("/uploads", express.static("uploads"));
 app.use(express.urlencoded({ extended: true }));
-app.use("/uploads", express.static("uploads"));  
 
-app.use('/API/chatgpt', chatGPTRoutes);
+// app.use("/API/chatgpt", chatGPTRoutes);
 // Log để debug
 console.log("Available routes:");
-app._router.stack.forEach(layer => {
-  if (layer.route) {
-    console.log(`${Object.keys(layer.route.methods)} ${layer.route.path}`);
-  }
-});
+// app._router.stack.forEach((layer) => {
+//   if (layer.route) {
+//     console.log(`${Object.keys(layer.route.methods)} ${layer.route.path}`);
+//   }
+// });
 
 app.use("/API/Order", orderRoutes);
 app.use("/API/user", userRouter.routes);
@@ -144,10 +73,10 @@ app.use("/API/Distributor", distributorRouter.routes);
 
 console.log("Registering routes...");
 
-app._router.stack.forEach(function(r){
-  if (r.route && r.route.path){
-    console.log("Registered route:", r.route.path)
-  }
-});
+// app._router.stack.forEach(function (r) {
+//   if (r.route && r.route.path) {
+//     console.log("Registered route:", r.route.path);
+//   }
+// });
 
 module.exports = { app, server };
