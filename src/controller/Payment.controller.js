@@ -1,25 +1,32 @@
 const axios = require("axios");
 const moment = require("moment");
 const CryptoJS = require("crypto-js");
-const cart = require("../models/Cart.model");
+const Cart = require("../models/Cart.model");
+const Order = require("../models/Order.model");
+const mongoose = require("mongoose");
+const Product = require("../models/Product.model");
 
 const config = {
   app_id: "2553",
   key1: "PcY4iZIKFCIdgZvA6ueMcMHHUbRLYjPL",
   key2: "kLtgPl8HHhfvMuDHPwKfgfsY4Ydm9eIz",
   endpoint: "https://sb-openapi.zalopay.vn/v2/create",
+  querytransaction: "https://sb-openapi.zalopay.vn/v2/query",
+  callback_url: "https://4854-116-110-93-20.ngrok-free.app/API/Payment/callback"
 };
 
-// Hàm tạo đối tượng order
-const createOrder = (totalPay, productIds) => {
+const createOrder = (totalPay, productIds, userId) => {
   const transID = Math.floor(Math.random() * 1000000);
   return {
     app_id: config.app_id,
-    app_trans_id: `${moment().format("YYMMDD")}_${transID}`, // Tạo mã giao dịch
+    app_trans_id: `${moment().format("YYMMDD")}_${transID}`,
     app_user: "user123",
-    app_time: Date.now(), // milliseconds
+    app_time: Date.now(),
     item: JSON.stringify(productIds),
-    embed_data: JSON.stringify({ redirecturl: "http://localhost:5173/" }),
+    embed_data: JSON.stringify({
+      redirecturl: "http://localhost:5173/user/history",
+      userId: userId
+    }),
     amount: totalPay,
     description: `Fresh&Clean - Payment for the order #${transID}`,
     bank_code: "zalopayapp",
@@ -28,7 +35,6 @@ const createOrder = (totalPay, productIds) => {
   };
 };
 
-// Hàm tính mã mac
 const calculateMac = (order) => {
   const data =
     config.app_id +
@@ -45,42 +51,51 @@ const calculateMac = (order) => {
     "|" +
     order.item;
 
-  // Tính toán mã mac
   return CryptoJS.HmacSHA256(data, config.key1).toString();
 };
 
 const payment = async (req, res) => {
-  const { totalPayment, productIds } = req.body;
-  console.log("toi", totalPayment, productIds);
-
-  if (!totalPayment || !productIds) {
-    return res
-      .status(400)
-      .json({ error: "Total payment and product IDs are required" });
-  }
-
-  const order = createOrder(totalPayment, productIds);
-
-  order.mac = calculateMac(order);
-
   try {
+    const { totalPayment, productIds, userId } = req.body;
+    console.log("Payment request received:", { totalPayment, productIds, userId });
+
+    // Lấy thông tin cart items và product IDs thực sự
+    const cartItems = await Cart.find({
+      _id: { $in: productIds }
+    }).populate('product');
+
+    // Lấy product IDs thực sự từ cart items
+    const actualProductIds = cartItems.map(item => item.product._id.toString());
+    console.log("Actual product IDs:", actualProductIds);
+
+    // Create ZaloPay order với product IDs thực sự
+    const order = createOrder(totalPayment, actualProductIds, userId);
+    order.mac = calculateMac(order);
+    console.log("Created ZaloPay order:", order);
+
     const response = await axios.post(config.endpoint, null, { params: order });
-    console.log("Payment response:", response.data);
-    return res.status(200).json(response.data);
+    console.log("ZaloPay response:", response.data);
+
+    // Lưu mapping giữa cart IDs và product IDs vào cache hoặc temporary storage
+    // (có thể dùng Redis hoặc temporary object)
+    paymentMapping[order.app_trans_id] = {
+      cartIds: productIds,
+      productIds: actualProductIds
+    };
+
+    return res.json(response.data);
   } catch (error) {
-    console.error(
-      "Error message:",
-      error.response ? error.response.data : error.message
-    );
-    return res
-      .status(500)
-      .json({ error: error.response ? error.response.data : "Unknown error" });
+    console.error("Payment error:", error);
+    return res.status(500).json({
+      error: "Payment failed",
+      message: error.message
+    });
   }
 };
 
 const callbackPayment = async (req, res) => {
-  let result = {};
-
+  let result = { return_code: 0, return_message: "failed" };
+  
   try {
     const dataStr = req.body.data;
     const reqMac = req.body.mac;

@@ -54,14 +54,23 @@ const SigInAccount = async (req, res) => {
   try {
     const { account, password, userName, userEmail } = req.body;
     const userFind = await Account.findOne({ account }).populate("roles");
-    const idAccount = await Account.findOne({ account });
+    console.log("userFind:", userFind);
+
+    if (!userFind) {
+      res.status(401).send({ message: "Invalid account or password" });
+      return;
+    }
+
     const result = await Account.comparePassword(password, userFind.password);
     if (!result) {
       res.status(401).send({ message: "Invalid account or password" });
       return;
     }
+
     const roleNames = userFind.roles.map((role) => role.roleName);
     const idUserFind = await Account.findOne({ account }).populate("user");
+    console.log("Account with user info:", idUserFind);
+
     const secret = process.env.SECRET_KEY;
     const setTime = { expiresIn: "1h" };
     if (!idUserFind || !idUserFind.user) {
@@ -75,18 +84,29 @@ const SigInAccount = async (req, res) => {
     }
     if (!idUserFind || !idUserFind.user) {
       console.log("vo");
-      const token1 = jwt.sign({ roles: roleNames }, secret, setTime);
+      const token1 = jwt.sign(
+        { 
+          id: userFind._id,  // Thêm ID của account
+          roles: roleNames 
+        }, 
+        secret, 
+        setTime
+      );
       res.status(200).send({
         message: "Login success for admin - No user info available",
         token: token1,
       });
       return;
     }
+
     const token = jwt.sign(
       { id: idUserFind.user._id, roles: roleNames, idAccount: idAccount._id },
       secret,
       setTime
     );
+
+    console.log("Generated token payload:", { id: idUserFind.user._id, roles: roleNames });
+    
     res.status(200).send({
       message: "Login success",
       token: token,

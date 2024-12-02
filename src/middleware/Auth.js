@@ -1,3 +1,4 @@
+require('dotenv').config();
 const Account = require("../models/Account");
 const Role = require("../models/Role");
 const jwt = require("jsonwebtoken");
