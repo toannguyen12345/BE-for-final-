@@ -34,6 +34,7 @@ const SigupAccount = async (req, res) => {
       console.log(findRole);
       user.roles = [findRole._id];
     }
+
     if (password == null) {
       res.status(400).send({
         message: "Password can not be empty",
@@ -85,11 +86,11 @@ const SigInAccount = async (req, res) => {
     if (!idUserFind || !idUserFind.user) {
       console.log("vo");
       const token1 = jwt.sign(
-        { 
-          id: userFind._id,  // Thêm ID của account
-          roles: roleNames 
-        }, 
-        secret, 
+        {
+          id: userFind._id, // Thêm ID của account
+          roles: roleNames,
+        },
+        secret,
         setTime
       );
       res.status(200).send({
@@ -105,8 +106,11 @@ const SigInAccount = async (req, res) => {
       setTime
     );
 
-    console.log("Generated token payload:", { id: idUserFind.user._id, roles: roleNames });
-    
+    console.log("Generated token payload:", {
+      id: idUserFind.user._id,
+      roles: roleNames,
+    });
+
     res.status(200).send({
       message: "Login success",
       token: token,

@@ -79,4 +79,34 @@ const IsUser = async (req, res, next) => {
   }
 };
 
-module.exports = { Verify, IsAdmin, IsUser };
+const IsShipper = async (req, res, next) => {
+  try {
+    const temp = req.userId;
+    const user = await Account.findOne({ _id: temp });
+
+    if (!user) {
+      return res.status(404).send({ message: "User not found." });
+    }
+
+    const role = await Role.findOne({ roleName: "shipper" });
+
+    if (!role) {
+      return res.status(404).send({ message: "Shipper role not found." });
+    }
+
+    if (user.roles.toString() === role._id.toString()) {
+      next();
+    } else {
+      return res
+        .status(403)
+        .send({ message: "Unauthorized: Shipper role required." });
+    }
+  } catch (err) {
+    console.error("Error in IsShipper middleware:", err);
+    return res.status(500).send({ message: "Internal Server Error." });
+  }
+};
+
+module.exports = { Verify, IsAdmin, IsUser, IsShipper };
+
+

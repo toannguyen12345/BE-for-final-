@@ -149,6 +149,24 @@ const findUserByID = async (req, res) => {
   }
 };
 
+// get id user để hiển thị userinformation
+const getUserById = async (req, res, next) => {
+  try {
+    // const user = await User.find({ _id: req.params.id });
+    // const user = await User.findOne({ _id: req.params.id });
+    const user = await User.findById(req.params.id);
+    console.log(req.params.id);
+    console.log(user);
+    if (!user) {
+      return res.status(404).json({ message: "User not found!!!" });
+    }
+    res.status(200).json({ user });
+  } catch (error) {
+    console.log(error);
+    next(error);
+  }
+};
+
 module.exports = {
   addUser,
   listUsers,
