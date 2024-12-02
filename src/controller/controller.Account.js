@@ -11,6 +11,7 @@ const SigupAccount = async (req, res) => {
     if (checkAccount) {
       return res.status(409).json({ message: "Account already exists" });
     }
+
     const userNew = new User({
       userName,
       userEmail,
@@ -53,7 +54,7 @@ const SigInAccount = async (req, res) => {
   try {
     const { account, password, userName, userEmail } = req.body;
     const userFind = await Account.findOne({ account }).populate("roles");
-    console.log(userFind);
+    const idAccount = await Account.findOne({ account });
     const result = await Account.comparePassword(password, userFind.password);
     if (!result) {
       res.status(401).send({ message: "Invalid account or password" });
@@ -72,8 +73,17 @@ const SigInAccount = async (req, res) => {
       });
       return;
     }
+    if (!idUserFind || !idUserFind.user) {
+      console.log("vo");
+      const token1 = jwt.sign({ roles: roleNames }, secret, setTime);
+      res.status(200).send({
+        message: "Login success for admin - No user info available",
+        token: token1,
+      });
+      return;
+    }
     const token = jwt.sign(
-      { id: idUserFind.user._id, roles: roleNames },
+      { id: idUserFind.user._id, roles: roleNames, idAccount: idAccount._id },
       secret,
       setTime
     );

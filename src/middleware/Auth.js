@@ -5,18 +5,18 @@ const bcrypt = require("bcrypt");
 
 const Verify = async (req, res, next) => {
   const authHeader = req.headers["authorization"];
-  console.log(authHeader);
+  console.log("tét", authHeader);
   if (!authHeader) {
     return res.status(401).send({ message: "No token provided." });
   }
   const token = authHeader.split(" ")[1];
-  console.log(token);
+  console.log("2", token);
   jwt.verify(token, process.env.SECRET_KEY, function (err, decoded) {
     if (err) {
       return res.status(403).send({ message: "Unauthorized." });
     }
-    req.userId = decoded.id;
-    console.log(decoded.id);
+    req.userId = decoded.idAccount;
+
     next();
   });
 };
@@ -24,8 +24,9 @@ const Verify = async (req, res, next) => {
 const IsAdmin = async (req, res, next) => {
   try {
     const temp = req.userId;
+    console.log("h1", temp);
     const user = await Account.findOne({ _id: temp });
-
+    console.log("user", user);
     if (!user) {
       return res.status(404).send({ message: "User not found." });
     }

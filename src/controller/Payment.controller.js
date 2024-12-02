@@ -24,7 +24,7 @@ const createOrder = (totalPay, productIds) => {
     description: `Fresh&Clean - Payment for the order #${transID}`,
     bank_code: "zalopayapp",
     callback_url:
-      "https://16b0-2405-4802-b541-e320-c0c4-4791-b1cf-8661.ngrok-free.app/API/Payment/callback",
+      "https://d813-2405-4802-b544-3e10-5c56-783c-8acf-d1f0.ngrok-free.app/API/Payment/callback",
   };
 };
 
@@ -86,19 +86,16 @@ const callbackPayment = async (req, res) => {
     const reqMac = req.body.mac;
     const mac = CryptoJS.HmacSHA256(dataStr, config.key2).toString();
 
-
     if (reqMac !== mac) {
       result.return_code = -1;
       result.return_message = "mac not equal";
     } else {
-   
       const dataJson = JSON.parse(dataStr);
       const productIds = JSON.parse(dataJson.item);
       console.log("productCallback", productIds);
 
       console.log("Product IDs to remove from cart:", productIds);
 
-    
       await cart.deleteMany({
         _id: { $in: productIds },
       });
@@ -112,7 +109,7 @@ const callbackPayment = async (req, res) => {
       result.return_message = "success";
     }
   } catch (ex) {
-    result.return_code = 0; 
+    result.return_code = 0;
     result.return_message = ex.message;
   }
 
