@@ -66,7 +66,7 @@ const SigInAccount = async (req, res) => {
     const secret = process.env.SECRET_KEY;
     const setTime = { expiresIn: "1h" };
     if (!idUserFind || !idUserFind.user) {
-      console.log("vo");
+      console.log("vo1");
       const token1 = jwt.sign({ roles: roleNames }, secret, setTime);
       res.status(200).send({
         message: "Login success for admin - No user info available",
@@ -74,15 +74,7 @@ const SigInAccount = async (req, res) => {
       });
       return;
     }
-    if (!idUserFind || !idUserFind.user) {
-      console.log("vo");
-      const token1 = jwt.sign({ roles: roleNames }, secret, setTime);
-      res.status(200).send({
-        message: "Login success for admin - No user info available",
-        token: token1,
-      });
-      return;
-    }
+
     const token = jwt.sign(
       { id: idUserFind.user._id, roles: roleNames, idAccount: idAccount._id },
       secret,

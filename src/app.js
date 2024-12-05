@@ -52,15 +52,6 @@ initializeSocketServer(socketIo);
 app.use("/uploads", express.static("uploads"));
 app.use(express.urlencoded({ extended: true }));
 
-// app.use("/API/chatgpt", chatGPTRoutes);
-// Log để debug
-console.log("Available routes:");
-// app._router.stack.forEach((layer) => {
-//   if (layer.route) {
-//     console.log(`${Object.keys(layer.route.methods)} ${layer.route.path}`);
-//   }
-// });
-
 app.use("/API/Order", orderRoutes);
 app.use("/API/user", userRouter.routes);
 app.use("/API/product", productRouter.routes);
@@ -70,13 +61,5 @@ app.use("/API/account", account.routes);
 app.use("/API/Payment", paymentRouter.routes);
 app.use("/API/Discount", discountRouter.routes);
 app.use("/API/Distributor", distributorRouter.routes);
-
-console.log("Registering routes...");
-
-// app._router.stack.forEach(function (r) {
-//   if (r.route && r.route.path) {
-//     console.log("Registered route:", r.route.path);
-//   }
-// });
 
 module.exports = { app, server };

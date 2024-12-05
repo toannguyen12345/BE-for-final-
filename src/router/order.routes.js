@@ -10,6 +10,5 @@ console.log("Setting up order routes");
 routes.get('/list/:userId', getOrdersByUserId);
 routes.post("/create", createOrderHistory);
 
-console.log("Order routes registered:", routes.stack.map(r => r.route?.path));
 
 module.exports = { routes };
