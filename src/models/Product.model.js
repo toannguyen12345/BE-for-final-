@@ -28,10 +28,11 @@ const productSchema = mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "category",
     },
-    // distrubtitor: {
-    //   type: mongoose.Schema.Types.ObjectId,
-    //   ref: "distrubitor",
-    // },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
   },
   { versionKey: false }
 );

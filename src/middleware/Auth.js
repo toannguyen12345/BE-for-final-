@@ -79,6 +79,33 @@ const IsUser = async (req, res, next) => {
   }
 };
 
+const IsDistributor = async (req, res, next) => {
+  try {
+    const temp = req.userId;
+    const user = await Account.findOne({ _id: temp });
+
+    if (!user) {
+      return res.status(404).send({ message: "Không tìm thấy người dùng." });
+    }
+
+    const role = await Role.findOne({ roleName: "distributor" });
+
+    if (!role) {
+      return res.status(404).send({ message: "Không tìm thấy vai trò distributor." });
+    }
+
+    if (user.roles.toString() === role._id.toString()) {
+      next();
+    } else {
+      return res
+        .status(403)
+        .send({ message: "Không được phép: Yêu cầu vai trò distributor." });
+    }
+  } catch (err) {
+    console.error("Lỗi trong IsDistributor middleware:", err);
+    return res.status(500).send({ message: "Lỗi máy chủ nội bộ." });
+  }
+};
 const IsShipper = async (req, res, next) => {
   try {
     const temp = req.userId;
@@ -107,6 +134,5 @@ const IsShipper = async (req, res, next) => {
   }
 };
 
-module.exports = { Verify, IsAdmin, IsUser, IsShipper };
-
+module.exports = { Verify, IsAdmin, IsUser, IsDistributor, IsShipper };
 

@@ -12,8 +12,7 @@ const config = {
   key2: "kLtgPl8HHhfvMuDHPwKfgfsY4Ydm9eIz",
   endpoint: "https://sb-openapi.zalopay.vn/v2/create",
   querytransaction: "https://sb-openapi.zalopay.vn/v2/query",
-  callback_url:
-    "https://4854-116-110-93-20.ngrok-free.app/API/Payment/callback",
+  callback_url: "https://7035-116-110-126-121.ngrok-free.app/API/Payment/callback"
 };
 
 const createOrder = (totalPay, productIds, userId) => {
@@ -116,10 +115,19 @@ const callbackPayment = async (req, res) => {
       const productIds = JSON.parse(dataJson.item);
       console.log("productCallback", productIds);
 
-      console.log("Product IDs to remove from cart:", productIds);
-
-      await cart.deleteMany({
-        _id: { $in: productIds },
+      // Tạo order mới với thông tin sản phẩm
+      const newOrder = new Order({
+        userId: userId,
+        items: [{
+          productId: product._id,
+          productName: product.productName,
+          price: product.ProductPrice,
+          quantity: 1
+        }],
+        totalAmount: dataJson.amount,
+        transactionId: dataJson.zp_trans_id.toString(),
+        orderToken: dataJson.app_trans_id,
+        paymentStatus: 'COMPLETED'
       });
 
       console.log(
