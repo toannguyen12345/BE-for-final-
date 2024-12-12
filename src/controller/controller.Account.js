@@ -1,45 +1,83 @@
 const Account = require("../models/Account");
 const User = require("../models/User.model");
+const Distributor = require("../models/Distributors.model");
 const role = require("../models/Role");
 const jwt = require("jsonwebtoken");
-const Distributor = require("../models/Distributors.model");
 
 const SigupAccount = async (req, res) => {
   try {
-    const { account, password, userName, userEmail } = req.body;
-    
+    const {
+      account,
+      password,
+      roles,
+      userName,
+      userEmail,
+      phone,
+      address,
+      country,
+      img,
+    } = req.body;
+    console.log(req.body);
     const checkAccount = await Account.findOne({ account: account });
     if (checkAccount) {
       return res.status(409).json({ message: "Account already exists" });
     }
-
-    // Tạo distributor
-    const distributor = new Distributor({
-      distributorName: userName,
-      distributorEmail: userEmail
-    });
-    const distributorRecord = await distributor.save();
-
-    // Tìm role distributor
-    const findRole = await role.findOne({ roleName: "distributor" });
-    if (!findRole) {
-      return res.status(500).json({ message: "Distributor role not found" });
+    const checkRole = null;
+    if (roles) {
+      console.log(roles);
+      checkRole = await role.findOne({ _id: roles });
+      console.log(checkRole);
     }
-
-    // Tạo account với role distributor
+    console.log(checkRole);
+    if (checkRole && checkRole.roleName == "distributor") {
+      console.log("Distributor");
+      const distributor = new Distributor({
+        distributorName: userName,
+        distributorEmail: userEmail,
+        distributorPhone: phone,
+        distributorAddress: address,
+        distributorCountry: country,
+        IMG: img,
+      });
+      const savedUserNew = await distributor.save();
+      const user = new Account({
+        account,
+        password,
+        roles,
+        distributor: savedUserNew._id,
+      });
+      const UserNew = await user.save();
+      return res.status(200).send({ user: UserNew });
+    }
+    const userNew = new User({
+      userName,
+      userEmail,
+    });
+    const savedUserNew = await userNew.save();
     const user = new Account({
       account,
       password,
-      user: distributorRecord._id,  // Sử dụng distributor ID
-      roles: [findRole._id]
+      roles,
+      user: savedUserNew._id,
     });
-
-    if (password == null) {
-      return res.status(400).send({
-        message: "Password can not be empty",
-      });
+    if (checkRole == null) {
+      console.log("vo");
+      const findRole = await role.findOne({ roleName: "user" });
+      console.log(findRole);
+      user.roles = [findRole._id];
+    } else {
+      console.log("not");
+      const findRole = await role.findOne({ roleName: roles });
+      console.log(findRole);
+      user.roles = [findRole._id];
     }
 
+    if (password == null) {
+      res.status(400).send({
+        message: "Password can not be empty",
+      });
+      return;
+    }
     const UserNew = await user.save();
     res.status(200).send({ user: UserNew });
   } catch (err) {
@@ -54,35 +92,47 @@ const SigInAccount = async (req, res) => {
   try {
     const { account, password, userName, userEmail } = req.body;
     const userFind = await Account.findOne({ account }).populate("roles");
-    const idAccount = await Account.findOne({ account });
+    console.log(userFind);
+
+    console.log(account);
+    console.log(password);
     const result = await Account.comparePassword(password, userFind.password);
     if (!result) {
       res.status(401).send({ message: "Invalid account or password" });
       return;
     }
+
     const roleNames = userFind.roles.map((role) => role.roleName);
     const idUserFind = await Account.findOne({ account }).populate("user");
+
+    const idDistributor =
+      (await Account.findOne({ account }).populate("distributor")) || "";
     const secret = process.env.SECRET_KEY;
     const setTime = { expiresIn: "1h" };
-    if (!idUserFind || !idUserFind.user) {
+    if ((!idUserFind || !idUserFind.user) && !idDistributor) {
+      console.log("vo", idDistributor, idUserFind);
       console.log("vo");
-      const token1 = jwt.sign(
-        { 
-          id: userFind._id,  
-          roles: roleNames 
-        }, 
-        secret, 
-        setTime
-      );
+      const token1 = jwt.sign({ roles: roleNames }, secret, setTime);
       res.status(200).send({
         message: "Login success for admin - No user info available",
         token: token1,
       });
       return;
     }
-
+    if (roleNames == "distributor") {
+      console.log("Distributor");
+      const token = jwt.sign(
+        { id: idUserFind.distributor._id, roles: roleNames },
+        secret,
+        setTime
+      );
+      return res.status(200).send({
+        message: "Login success",
+        token: token,
+      });
+    }
     const token = jwt.sign(
-      { id: idUserFind.user._id, roles: roleNames, idAccount: idAccount._id },
+      { id: idUserFind.user._id, roles: roleNames },
       secret,
       setTime
     );

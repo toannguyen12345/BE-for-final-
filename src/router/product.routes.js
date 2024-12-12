@@ -14,7 +14,7 @@ routes.post(
   "/create",
   upload.single("IMG"),
   Middleware.Verify,
-  Middleware.IsAdmin,
+  Middleware.IsDistributor,
   productController.addProduct
 );
 routes.get("/findByName/:name", productController.findProductByName);

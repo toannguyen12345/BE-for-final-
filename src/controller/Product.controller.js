@@ -35,7 +35,7 @@ const listProduct = async (req, res, next) => {
 
 const addProduct = async (req, res, next) => {
   try {
-    console.log("Request body:", req.body); 
+    console.log("Request body:", req.body);
     const newProduct = new Product({
       productName: req.body.productName,
       productDescription: req.body.productDescription,
@@ -43,7 +43,7 @@ const addProduct = async (req, res, next) => {
       ProductQuantity: req.body.ProductQuantity,
       category: req.body.category,
       IMG: req.file ? req.file.filename : null,
-      userId: req.body.userId  
+      distributor: req.body.userId,
     });
 
     const savedProduct = await newProduct.save();
@@ -111,7 +111,7 @@ const deleteProductById = async (req, res, next) => {
     }
 
     if (product.IMG) {
-      deleteFileIfExists(resolveImagePath("products", product.IMG)); 
+      deleteFileIfExists(resolveImagePath("products", product.IMG));
     }
 
     res.status(200).json({ message: "Product deleted successfully" });

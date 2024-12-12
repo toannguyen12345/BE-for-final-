@@ -12,7 +12,7 @@ const config = {
   key2: "kLtgPl8HHhfvMuDHPwKfgfsY4Ydm9eIz",
   endpoint: "https://sb-openapi.zalopay.vn/v2/create",
   querytransaction: "https://sb-openapi.zalopay.vn/v2/query",
-  callback_url: "https://c0f6-1-55-21-170.ngrok-free.app/API/Payment/callback"
+  callback_url: "https://4125-117-2-155-20.ngrok-free.app/API/Payment/callback"
 };
 
 const createOrder = (totalPay, items, userId) => {
@@ -98,7 +98,7 @@ const payment = async (req, res) => {
 };
 
 const callbackPayment = async (req, res) => {
-  let result = { return_code: 0, return_message: "failed" };
+let result = { return_code: 0, return_message: "failed" };
   
   try {
     const { data, mac } = req.body;

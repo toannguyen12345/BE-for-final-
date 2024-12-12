@@ -4,6 +4,20 @@ const { clean } = require("./Cart.controller");
 const User = require("../models/User.model");
 const Product = require("../models/Product.model");
 
+const getAllOrders = async (req, res) => {
+  try {
+    const orders = await Order.find()
+      .populate('userId') 
+      .populate('items.productId')
+      .sort({ createdAt: -1 }); 
+
+    res.status(200).json(orders);
+  } catch (error) {
+    console.error("Error fetching orders:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
 const getOrdersByUserId = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -68,23 +82,8 @@ const getOrdersByDistributorProducts = async (req, res) => {
   }
 };
 
-
-const getAllOrders = async (req, res) => {
-  try {
-    const orders = await Order.find()
-      .populate('userId') 
-      .populate('items.productId')
-      .sort({ createdAt: -1 }); 
-
-    res.status(200).json(orders);
-  } catch (error) {
-    console.error("Error fetching orders:", error);
-    res.status(500).json({ message: error.message });
-  }
-};
-
 module.exports = {
+  getAllOrders,
   getOrdersByUserId,
-  getOrdersByDistributorProducts,
-  getAllOrders
+  getOrdersByDistributorProducts
 };

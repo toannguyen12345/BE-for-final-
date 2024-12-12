@@ -1,4 +1,4 @@
-require('dotenv').config();
+require("dotenv").config();
 const Account = require("../models/Account");
 const Role = require("../models/Role");
 const jwt = require("jsonwebtoken");
@@ -81,8 +81,10 @@ const IsUser = async (req, res, next) => {
 
 const IsDistributor = async (req, res, next) => {
   try {
-    const temp = req.userId;
-    const user = await Account.findOne({ _id: temp });
+    const temp = req.body.userId;
+    console.log("h2", temp);
+    const user = await Account.findOne({ distributor: temp });
+    console.log("user", user);
 
     if (!user) {
       return res.status(404).send({ message: "Không tìm thấy người dùng." });
@@ -91,10 +93,12 @@ const IsDistributor = async (req, res, next) => {
     const role = await Role.findOne({ roleName: "distributor" });
 
     if (!role) {
-      return res.status(404).send({ message: "Không tìm thấy vai trò distributor." });
+      return res
+        .status(404)
+        .send({ message: "Không tìm thấy vai trò distributor." });
     }
 
-    if (user.roles.toString() === role._id.toString()) {
+    if (user.roles[0].toString() === role._id.toString()) {
       next();
     } else {
       return res
@@ -135,4 +139,3 @@ const IsShipper = async (req, res, next) => {
 };
 
 module.exports = { Verify, IsAdmin, IsUser, IsDistributor, IsShipper };
-
