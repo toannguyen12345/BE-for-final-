@@ -12,6 +12,18 @@ function handleConnection(socket) {
   socket.emit("getIdAccount", socket.idAccount);
   users[socket.idAccount] = socket.id;
   console.log("Current users:", users);
+  //lấy id của accountAdmin
+  socket.on("getIdAdmin", async () => {
+    try {
+      const idAdmin = await account
+        .findOne()
+        .populate({ path: "roles", match: { roleName: "admin" } });
+      console.log("admin", idAdmin._id);
+      socket.emit("getIdAdmin", idAdmin._id);
+    } catch (err) {
+      console.error("Error getting admin id:", err);
+    }
+  });
   //lịch sử chat
   socket.on("getChatHistory", async (data) => {
     try {
@@ -31,42 +43,6 @@ function handleConnection(socket) {
     }
   });
   // danh sách tất cả các người đã nhắn tin
-  // socket.on("getUserList", async (data) => {
-  //   try {
-  //     const { userId } = data;
-  //     const ObjectId = require("mongoose").Types.ObjectId;
-  //     const userObjectId = new ObjectId(userId); // Đảm bảo đang sử dụng ObjectId
-
-  //     const users = await Mess.aggregate([
-  //       {
-  //         $match: {
-  //           $or: [{ sender: userObjectId }, { receiver: userObjectId }],
-  //         },
-  //       },
-  //       {
-  //         $sort: { timestamp: -1 }, // Sắp xếp giảm dần theo timestamp
-  //       },
-  //       {
-  //         $group: {
-  //           // Nhóm mà không phân biệt sender và receiver
-  //           _id: {
-  //             firstUser: { $min: ["$sender", "$receiver"] },
-  //             secondUser: { $max: ["$sender", "$receiver"] },
-  //           },
-  //           latestMessage: { $first: "$$ROOT" }, // Lấy tin nhắn đầu tiên sau khi sắp xếp
-  //         },
-  //       },
-  //     ]);
-
-  //     console.log("User list:", users);
-  //     socket.emit(
-  //       "userList",
-  //       users.map((u) => u.latestMessage)
-  //     ); // Gửi các tin nhắn mới nhất
-  //   } catch (err) {
-  //     console.error("Error fetching user list:", err);
-  //   }
-  // });
   socket.on("getUserList", async (data) => {
     try {
       const { userId } = data;
@@ -104,10 +80,18 @@ function handleConnection(socket) {
             console.log("2", temp);
           }
           const accountInfo = await account.findById(temp).populate("user");
+          console.log("3", accountInfo);
+          if (!accountInfo || !accountInfo.user) {
+            return {
+              ...u.latestMessage,
+              senderName: "Know",
+              senderEmail: "Know",
+            };
+          }
           return {
             ...u.latestMessage,
-            senderName: accountInfo.user.userName,
-            senderEmail: accountInfo.user.userEmail,
+            senderName: accountInfo.user.userName || "Know",
+            senderEmail: accountInfo.user.userEmail || "Know",
           };
         })
       );

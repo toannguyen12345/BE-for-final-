@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const ChatSchema = new mongoose.Schema({
     userId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'Account', // Sửa từ 'User' thành 'Account'
+        ref: 'Account', 
         required: true
       },
   messages: [{

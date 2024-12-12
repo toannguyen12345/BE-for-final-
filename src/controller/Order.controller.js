@@ -59,6 +59,7 @@ const getOrdersByDistributorProducts = async (req, res) => {
     const allOrders = await Order.find({
       'items.productId': { $in: productIds }
     }).sort({ createdAt: -1 });
+    
 
     console.log(`Found ${allOrders.length} orders containing distributor products`);
 

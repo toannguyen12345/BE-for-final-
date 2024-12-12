@@ -1,4 +1,4 @@
-require('dotenv').config();
+require("dotenv").config();
 const Account = require("../models/Account");
 const Role = require("../models/Role");
 const jwt = require("jsonwebtoken");
@@ -6,7 +6,7 @@ const bcrypt = require("bcrypt");
 
 const Verify = async (req, res, next) => {
   const authHeader = req.headers["authorization"];
-  console.log("tét", authHeader);
+  console.log("tést", authHeader);
   if (!authHeader) {
     return res.status(401).send({ message: "No token provided." });
   }
@@ -79,6 +79,37 @@ const IsUser = async (req, res, next) => {
   }
 };
 
+const IsDistributor = async (req, res, next) => {
+  try {
+    const temp = req.body.userId;
+    console.log("h2", temp);
+    const user = await Account.findOne({ distributor: temp });
+    console.log("user", user);
+
+    if (!user) {
+      return res.status(404).send({ message: "Không tìm thấy người dùng." });
+    }
+
+    const role = await Role.findOne({ roleName: "distributor" });
+
+    if (!role) {
+      return res
+        .status(404)
+        .send({ message: "Không tìm thấy vai trò distributor." });
+    }
+
+    if (user.roles[0].toString() === role._id.toString()) {
+      next();
+    } else {
+      return res
+        .status(403)
+        .send({ message: "Không được phép: Yêu cầu vai trò distributor." });
+    }
+  } catch (err) {
+    console.error("Lỗi trong IsDistributor middleware:", err);
+    return res.status(500).send({ message: "Lỗi máy chủ nội bộ." });
+  }
+};
 const IsShipper = async (req, res, next) => {
   try {
     const temp = req.userId;
@@ -107,6 +138,4 @@ const IsShipper = async (req, res, next) => {
   }
 };
 
-module.exports = { Verify, IsAdmin, IsUser, IsShipper };
-
-
+module.exports = { Verify, IsAdmin, IsUser, IsDistributor, IsShipper };

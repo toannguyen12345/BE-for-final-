@@ -15,17 +15,15 @@ const account = require("./router/account.routes");
 const chatGPTRoutes = require("./router/ChatGPT.routes");
 require("dotenv").config();
 const app = express();
-const axios = require("axios").default; // npm install axios
-const CryptoJS = require("crypto-js"); // npm install crypto-js
-const moment = require("moment"); // npm install moment
+const axios = require("axios").default;
+const CryptoJS = require("crypto-js");
+const moment = require("moment");
 const http = require("http");
 const { Socket } = require("socket.io");
 const server = http.createServer(app);
 const verifyScoket = require("./middleware/socket");
 const { routes: orderRoutes } = require("./router/order.routes");
-const {
-  initializeSocketServer,
-} = require("./controller/ChatWebsocket.controller.js");
+const { initializeSocketServer } = require("./controller/ChatWebsocket.controller.js");
 
 // APP INFO
 const config = {
@@ -34,33 +32,23 @@ const config = {
   key2: "kLtgPl8HHhfvMuDHPwKfgfsY4Ydm9eIz",
   endpoint: "https://sb-openapi.zalopay.vn/v2/create",
 };
+
+// Middleware
 app.use(compression());
 app.set("json spaces", 4);
 app.use(morgan("dev"));
 app.use(express.json());
-app.use(
-  cors({
-    origin: "*",
-  })
-);
-const socketIo = require("socket.io")(server, {
-  cors: {
-    origin: "*",
-  },
-});
-initializeSocketServer(socketIo);
-app.use("/uploads", express.static("uploads"));
+app.use(cors({ origin: "*" }));
 app.use(express.urlencoded({ extended: true }));
+app.use("/uploads", express.static("uploads"));
 
-// app.use("/API/chatgpt", chatGPTRoutes);
-// Log để debug
-console.log("Available routes:");
-// app._router.stack.forEach((layer) => {
-//   if (layer.route) {
-//     console.log(`${Object.keys(layer.route.methods)} ${layer.route.path}`);
-//   }
-// });
+// Socket.io setup
+const socketIo = require("socket.io")(server, {
+  cors: { origin: "*" }
+});
 
+// Routes
+app.use('/API/chatgpt', chatGPTRoutes);
 app.use("/API/Order", orderRoutes);
 app.use("/API/user", userRouter.routes);
 app.use("/API/product", productRouter.routes);
@@ -71,12 +59,15 @@ app.use("/API/Payment", paymentRouter.routes);
 app.use("/API/Discount", discountRouter.routes);
 app.use("/API/Distributor", distributorRouter.routes);
 
-console.log("Registering routes...");
+// Log available routes
+console.log("Available routes:");
+app._router.stack.forEach(layer => {
+  if (layer.route) {
+    console.log(`${Object.keys(layer.route.methods)} ${layer.route.path}`);
+  }
+});
 
-// app._router.stack.forEach(function (r) {
-//   if (r.route && r.route.path) {
-//     console.log("Registered route:", r.route.path);
-//   }
-// });
+// Initialize socket server
+initializeSocketServer(socketIo);
 
 module.exports = { app, server };

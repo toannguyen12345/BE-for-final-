@@ -23,6 +23,10 @@ const accountSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
     },
+    distributor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Distributor",
+    },
   },
   { versionKey: false }
 );
