@@ -49,5 +49,5 @@ productSchema.pre("save", async function (next) {
   }
   next();
 });
-
+// productSchema.index({ productName: "text" });
 module.exports = mongoose.model("Product", productSchema);

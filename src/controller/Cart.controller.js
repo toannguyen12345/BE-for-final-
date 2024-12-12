@@ -17,7 +17,9 @@ const listCart = async (req, res) => {
         const productObj = item.product.toObject();
         if (productObj.IMG) {
           const imagePath = resolveImagePath("products", productObj.IMG);
-          productObj.IMG = fs.existsSync(imagePath) ? `/uploads/products/${productObj.IMG}` : null;
+          productObj.IMG = fs.existsSync(imagePath)
+            ? `/uploads/products/${productObj.IMG}`
+            : null;
         }
         return {
           ...item.toObject(),
@@ -66,7 +68,9 @@ const removeCart = async (req, res) => {
 
     const productInCart = await Cart.findById(_id);
     if (!productInCart) {
-      return res.status(404).json({ message: "Sản phẩm không tồn tại trong giỏ hàng" });
+      return res
+        .status(404)
+        .json({ message: "Sản phẩm không tồn tại trong giỏ hàng" });
     }
 
     if (productInCart.quantity > 1) {
@@ -89,10 +93,12 @@ const removeCart = async (req, res) => {
 const clean = async (req, res) => {
   try {
     const { _id } = req.body;
-    
+
     const product = await Cart.findByIdAndDelete(_id);
     if (!product) {
-      return res.status(404).json({ message: "Sản phẩm không tồn tại trong giỏ hàng" });
+      return res
+        .status(404)
+        .json({ message: "Sản phẩm không tồn tại trong giỏ hàng" });
     }
 
     res.status(200).json({ message: "Giỏ hàng đã được làm sạch thành công" });
