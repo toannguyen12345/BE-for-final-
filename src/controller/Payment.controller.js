@@ -12,26 +12,26 @@ const config = {
   key2: "kLtgPl8HHhfvMuDHPwKfgfsY4Ydm9eIz",
   endpoint: "https://sb-openapi.zalopay.vn/v2/create",
   querytransaction: "https://sb-openapi.zalopay.vn/v2/query",
-  callback_url: "https://7035-116-110-126-121.ngrok-free.app/API/Payment/callback"
+  callback_url: "https://c0f6-1-55-21-170.ngrok-free.app/API/Payment/callback"
 };
 
-const createOrder = (totalPay, productIds, userId) => {
+const createOrder = (totalPay, items, userId) => {
   const transID = Math.floor(Math.random() * 1000000);
   return {
     app_id: config.app_id,
     app_trans_id: `${moment().format("YYMMDD")}_${transID}`,
     app_user: "user123",
     app_time: Date.now(),
-    item: JSON.stringify(productIds),
+    item: JSON.stringify(items),
     embed_data: JSON.stringify({
       redirecturl: "http://localhost:5173/user/history",
       userId: userId,
+      items: items
     }),
     amount: totalPay,
     description: `Fresh&Clean - Payment for the order #${transID}`,
     bank_code: "zalopayapp",
-    callback_url:
-      "https://d813-2405-4802-b544-3e10-5c56-783c-8acf-d1f0.ngrok-free.app/API/Payment/callback",
+    callback_url: config.callback_url
   };
 };
 
@@ -57,36 +57,34 @@ const calculateMac = (order) => {
 const payment = async (req, res) => {
   try {
     const { totalPayment, productIds, userId } = req.body;
-    console.log("Payment request received:", {
-      totalPayment,
-      productIds,
-      userId,
-    });
+    console.log("Payment request received:", { totalPayment, productIds, userId });
 
-    // Lấy thông tin cart items và product IDs thực sự
+    // Lấy thông tin cart items và product IDs
     const cartItems = await Cart.find({
-      _id: { $in: productIds },
-    }).populate("product");
+      _id: { $in: productIds }
+    }).populate('product');
 
-    // Lấy product IDs thực sự từ cart items
-    const actualProductIds = cartItems.map((item) =>
-      item.product._id.toString()
-    );
-    console.log("Actual product IDs:", actualProductIds);
+    // Tạo mảng items với số lượng và tổng tiền của từng sản phẩm
+    const items = cartItems.map(item => ({
+      productId: item.product._id,
+      productName: item.product.productName,
+      quantity: item.quantity,
+      price: item.product.ProductPrice,
+      itemTotal: item.product.ProductPrice * item.quantity
+    }));
 
-    // Create ZaloPay order với product IDs thực sự
-    const order = createOrder(totalPayment, actualProductIds, userId);
+    // Tạo ZaloPay order với thông tin chi tiết sản phẩm
+    const order = createOrder(totalPayment, items, userId);
     order.mac = calculateMac(order);
     console.log("Created ZaloPay order:", order);
 
     const response = await axios.post(config.endpoint, null, { params: order });
     console.log("ZaloPay response:", response.data);
 
-    // Lưu mapping giữa cart IDs và product IDs vào cache hoặc temporary storage
-    // (có thể dùng Redis hoặc temporary object)
+    // Lưu mapping giữa order và cart items
     paymentMapping[order.app_trans_id] = {
       cartIds: productIds,
-      productIds: actualProductIds,
+      items: items
     };
 
     return res.json(response.data);
@@ -94,57 +92,67 @@ const payment = async (req, res) => {
     console.error("Payment error:", error);
     return res.status(500).json({
       error: "Payment failed",
-      message: error.message,
+      message: error.message
     });
   }
 };
 
 const callbackPayment = async (req, res) => {
   let result = { return_code: 0, return_message: "failed" };
-
+  
   try {
-    const dataStr = req.body.data;
-    const reqMac = req.body.mac;
-    const mac = CryptoJS.HmacSHA256(dataStr, config.key2).toString();
+    const { data, mac } = req.body;
+    console.log("Callback received:", { data, mac });
+    
+    const dataJson = JSON.parse(data);
+    const embedData = JSON.parse(dataJson.embed_data);
+    const userId = embedData.userId;
+    const items = embedData.items; // Lấy thông tin items từ embed_data
+    
+    console.log("Payment callback data:", {
+      userId,
+      items,
+      amount: dataJson.amount,
+      transactionId: dataJson.zp_trans_id
+    });
 
-    if (reqMac !== mac) {
-      result.return_code = -1;
-      result.return_message = "mac not equal";
-    } else {
-      const dataJson = JSON.parse(dataStr);
-      const productIds = JSON.parse(dataJson.item);
-      console.log("productCallback", productIds);
-
-      // Tạo order mới với thông tin sản phẩm
+    if (dataJson.zp_trans_id) {
+      // Tạo order mới với thông tin chi tiết từng sản phẩm
       const newOrder = new Order({
         userId: userId,
-        items: [{
-          productId: product._id,
-          productName: product.productName,
-          price: product.ProductPrice,
-          quantity: 1
-        }],
+        items: items.map(item => ({
+          productId: item.productId,
+          productName: item.productName,
+          price: item.price,
+          quantity: item.quantity,
+          itemTotal: item.itemTotal
+        })),
         totalAmount: dataJson.amount,
         transactionId: dataJson.zp_trans_id.toString(),
         orderToken: dataJson.app_trans_id,
         paymentStatus: 'COMPLETED'
       });
 
-      console.log(
-        "Updated order status = success where app_trans_id =",
-        dataJson["app_trans_id"]
-      );
+      const savedOrder = await newOrder.save();
+      console.log("Order created successfully:", savedOrder);
+
+      // Xóa cart items sau khi đã tạo order
+      const cartIds = paymentMapping[dataJson.app_trans_id]?.cartIds || [];
+      await Cart.deleteMany({
+        _id: { $in: cartIds }
+      });
 
       result.return_code = 1;
       result.return_message = "success";
     }
-  } catch (ex) {
-    result.return_code = 0;
-    result.return_message = ex.message;
-  }
 
-  res.json(result);
+    return res.json(result);
+  } catch (error) {
+    console.error("Callback error:", error);
+    return res.json(result);
+  }
 };
+
 const checkTransactionStatus = async (req, res) => {
   try {
     const { app_trans_id } = req.query;
@@ -154,7 +162,7 @@ const checkTransactionStatus = async (req, res) => {
 
     const data = {
       app_id: config.app_id,
-      app_trans_id: app_trans_id,
+      app_trans_id: app_trans_id
     };
 
     const mac = CryptoJS.HmacSHA256(
@@ -164,7 +172,7 @@ const checkTransactionStatus = async (req, res) => {
 
     const response = await axios.post(config.querytransaction, {
       ...data,
-      mac: mac,
+      mac: mac
     });
 
     return res.json(response.data);
@@ -177,4 +185,8 @@ const checkTransactionStatus = async (req, res) => {
 // Temporary storage for payment mapping
 const paymentMapping = {};
 
-module.exports = { payment, callbackPayment, checkTransactionStatus };
+module.exports = {
+  payment,
+  callbackPayment,
+  checkTransactionStatus
+};

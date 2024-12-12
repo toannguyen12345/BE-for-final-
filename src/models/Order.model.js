@@ -18,41 +18,27 @@ const OrderSchema = new mongoose.Schema({
       ref: 'Product',
       required: true
     },
-    productName: {
-      type: String,
-      required: true
-    },
-    price: {
-      type: Number,
-      required: true
-    },
+    productName: String,
+    price: Number,
     quantity: {
       type: Number,
-      required: true,
-      min: 1
+      default: 1
     }
   }],
-  totalAmount: {
-    type: Number,
-    required: true
-  },
-  paymentStatus: {
-    type: String,
-    enum: ['PENDING', 'COMPLETED', 'FAILED'],
-    default: 'PENDING'
-  },
+  totalAmount: Number,
+  transactionId: String,
+  orderToken: String,
+  paymentStatus: String,
   paymentMethod: {
     type: String,
     default: 'ZALOPAY',
     required: true
   },
-  transactionId: String,
-  orderToken: String,
   createdAt: {
     type: Date,
     default: Date.now
   }
-});
+}, { timestamps: true });
 
 
 OrderSchema.pre('save', async function(next) {

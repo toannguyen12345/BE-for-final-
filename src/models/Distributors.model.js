@@ -14,15 +14,15 @@ const distributorSchema = mongoose.Schema(
     },
     distributorPhone: {
       type: String,
-      required: true,
+      required: false,
     },
     distributorAddress: {
       type: String,
-      required: true,
+      required: false,
     },
     distributorCountry: {
       type: String,
-      required: true,
+      required: false,
     },
     IMG: {
       type: String,

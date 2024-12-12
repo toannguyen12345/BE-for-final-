@@ -2,45 +2,44 @@ const Account = require("../models/Account");
 const User = require("../models/User.model");
 const role = require("../models/Role");
 const jwt = require("jsonwebtoken");
+const Distributor = require("../models/Distributors.model");
 
 const SigupAccount = async (req, res) => {
   try {
-    const { account, password, roles, userName, userEmail } = req.body;
-    console.log(req.body);
+    const { account, password, userName, userEmail } = req.body;
+    
     const checkAccount = await Account.findOne({ account: account });
     if (checkAccount) {
       return res.status(409).json({ message: "Account already exists" });
     }
 
-    const userNew = new User({
-      userName,
-      userEmail,
+    // Tạo distributor
+    const distributor = new Distributor({
+      distributorName: userName,
+      distributorEmail: userEmail
     });
-    const savedUserNew = await userNew.save();
+    const distributorRecord = await distributor.save();
+
+    // Tìm role distributor
+    const findRole = await role.findOne({ roleName: "distributor" });
+    if (!findRole) {
+      return res.status(500).json({ message: "Distributor role not found" });
+    }
+
+    // Tạo account với role distributor
     const user = new Account({
       account,
       password,
-      roles,
-      user: savedUserNew._id,
+      user: distributorRecord._id,  // Sử dụng distributor ID
+      roles: [findRole._id]
     });
-    if (!roles) {
-      console.log("vo");
-      const findRole = await role.findOne({ roleName: "user" });
-      console.log(findRole);
-      user.roles = [findRole._id];
-    } else {
-      console.log("not");
-      const findRole = await role.findOne({ roleName: roles });
-      console.log(findRole);
-      user.roles = [findRole._id];
-    }
 
     if (password == null) {
-      res.status(400).send({
+      return res.status(400).send({
         message: "Password can not be empty",
       });
-      return;
     }
+
     const UserNew = await user.save();
     res.status(200).send({ user: UserNew });
   } catch (err) {

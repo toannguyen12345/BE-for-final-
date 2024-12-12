@@ -21,8 +21,12 @@ const accountSchema = new mongoose.Schema(
     ],
     user: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      refPath: 'userModel'
     },
+    userModel: {
+      type: String,
+      enum: ['User', 'Distributor']
+    }
   },
   { versionKey: false }
 );
@@ -40,6 +44,21 @@ accountSchema.pre("save", async function (next) {
   } catch (err) {
     return next(err);
   }
+});
+
+accountSchema.pre('save', async function(next) {
+  if (this.isModified('roles')) {
+    try {
+      await this.populate('roles');
+      
+      const isDistributor = this.roles.some(role => role.roleName === 'distributor');
+      
+      this.userModel = isDistributor ? 'Distributor' : 'User';
+    } catch (error) {
+      return next(error);
+    }
+  }
+  next();
 });
 
 accountSchema.statics.comparePassword = async function (password, hash) {

@@ -6,7 +6,7 @@ const bcrypt = require("bcrypt");
 
 const Verify = async (req, res, next) => {
   const authHeader = req.headers["authorization"];
-  console.log("tét", authHeader);
+  console.log("tést", authHeader);
   if (!authHeader) {
     return res.status(401).send({ message: "No token provided." });
   }

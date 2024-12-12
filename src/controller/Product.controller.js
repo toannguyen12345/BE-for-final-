@@ -62,6 +62,7 @@ const findProductByName = async (req, res, next) => {
     const name = req.params.name;
     const products = await Product.find({ productName: new RegExp(name, "i") });
 
+    
     res.status(200).json({ products });
   } catch (error) {
     console.error("Error finding products by name:", error);
