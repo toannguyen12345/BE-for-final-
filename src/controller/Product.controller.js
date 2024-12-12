@@ -59,15 +59,42 @@ const addProduct = async (req, res, next) => {
 
 const findProductByName = async (req, res, next) => {
   try {
-    const name = req.params.name;
-    const products = await Product.find({ productName: new RegExp(name, "i") });
+    let name = req.params.name;
+    console.log("Find product by name:", typeof name);
 
-    res.status(200).json({ products });
+    // Kiểm tra kiểu dữ liệu
+    if (typeof name !== "string") {
+      return res.status(400).json({ message: "Search term must be a string" });
+    }
+
+    name = name.trim(); // Xóa khoảng trắng thừa
+    console.log("Search term received by backend:", name);
+
+    // Lấy toàn bộ danh sách sản phẩm
+    const products = await Product.find({});
+    console.log("Product found", products);
+
+    // Tìm kiếm gần đúng trong danh sách sản phẩm
+    const filteredProducts = products.filter((product) =>
+      product.productName.toLowerCase().includes(name.toLowerCase())
+    );
+
+    console.log("Filtered products:", filteredProducts);
+
+    const updatedProduct = filteredProducts.map((product) => {
+      const productObj = product.toObject();
+      if (productObj.IMG) {
+        const imagePath = resolveImagePath("products", productObj.IMG);
+        productObj.IMG = fs.existsSync(imagePath)
+          ? `/uploads/products/${productObj.IMG}`
+          : null;
+      }
+      return productObj;
+    });
+
+    res.status(200).json({ products: updatedProduct });
   } catch (error) {
     console.error("Error finding products by name:", error);
-    res
-      .status(500)
-      .json({ message: "Internal Server Error", error: error.message });
     res
       .status(500)
       .json({ message: "Internal Server Error", error: error.message });

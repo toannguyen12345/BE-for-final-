@@ -24,7 +24,9 @@ const SigupAccount = async (req, res) => {
     }
     const checkRole = null;
     if (roles) {
+      console.log(roles);
       checkRole = await role.findOne({ _id: roles });
+      console.log(checkRole);
     }
     console.log(checkRole);
     if (checkRole && checkRole.roleName == "distributor") {
