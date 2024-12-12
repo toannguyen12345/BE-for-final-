@@ -26,20 +26,32 @@ const OrderSchema = new mongoose.Schema({
     }
   }],
   totalAmount: Number,
-  transactionId: String,
-  orderToken: String,
-  paymentStatus: String,
   paymentMethod: {
     type: String,
+    enum: ['CASH', 'ZALOPAY'],
     default: 'ZALOPAY',
     required: true
+  },
+  zalopayDetails: {
+    transactionId: {
+      type: String,
+      default: null
+    },
+    orderToken: {
+      type: String,
+      default: null
+    }
+  },
+  deliverStatus: {
+    type: String,
+    enum: ['pending', 'shipped', 'delivered', 'canceled'],
+    default: 'pending'
   },
   createdAt: {
     type: Date,
     default: Date.now
   }
 }, { timestamps: true });
-
 
 OrderSchema.pre('save', async function(next) {
   if (!this.orderNumber) {

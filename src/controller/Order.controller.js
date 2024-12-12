@@ -46,7 +46,6 @@ const getOrdersByDistributorProducts = async (req, res) => {
       'items.productId': { $in: productIds }
     }).sort({ createdAt: -1 });
     
-
     console.log(`Found ${allOrders.length} orders containing distributor products`);
 
     const ordersWithBuyerInfo = await Promise.all(
@@ -67,7 +66,6 @@ const getOrdersByDistributorProducts = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
-
 
 const getAllOrders = async (req, res) => {
   try {

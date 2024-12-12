@@ -12,7 +12,7 @@ const config = {
   key2: "kLtgPl8HHhfvMuDHPwKfgfsY4Ydm9eIz",
   endpoint: "https://sb-openapi.zalopay.vn/v2/create",
   querytransaction: "https://sb-openapi.zalopay.vn/v2/query",
-  callback_url: "https://c0f6-1-55-21-170.ngrok-free.app/API/Payment/callback"
+  callback_url:"https://4b05-171-225-184-192.ngrok-free.app/API/Payment/callback"
 };
 
 const createOrder = (totalPay, items, userId) => {
@@ -130,7 +130,8 @@ const callbackPayment = async (req, res) => {
         totalAmount: dataJson.amount,
         transactionId: dataJson.zp_trans_id.toString(),
         orderToken: dataJson.app_trans_id,
-        paymentStatus: 'COMPLETED'
+        paymentStatus: 'COMPLETED',
+        deliverStatus: 'pending'
       });
 
       const savedOrder = await newOrder.save();
