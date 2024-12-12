@@ -22,7 +22,7 @@ const SigupAccount = async (req, res) => {
     if (checkAccount) {
       return res.status(409).json({ message: "Account already exists" });
     }
-    const checkRole = null;
+    let checkRole = null;
     if (roles) {
       console.log(roles);
       checkRole = await role.findOne({ _id: roles });
