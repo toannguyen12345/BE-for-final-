@@ -60,7 +60,6 @@ const getOrdersByDistributorProducts = async (req, res) => {
       'items.productId': { $in: productIds }
     }).sort({ createdAt: -1 });
     
-
     console.log(`Found ${allOrders.length} orders containing distributor products`);
 
     const ordersWithBuyerInfo = await Promise.all(
@@ -82,8 +81,87 @@ const getOrdersByDistributorProducts = async (req, res) => {
   }
 };
 
+const getAllOrders = async (req, res) => {
+  try {
+    const orders = await Order.find()
+      .populate('userId') 
+      .populate('items.productId')
+      .sort({ createdAt: -1 }); 
+
+    res.status(200).json(orders);
+  } catch (error) {
+    console.error("Error fetching orders:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const createOrder = async (req, res) => {
+  const { userId, items, totalAmount, paymentMethod } = req.body;
+
+  // Kiểm tra xem tất cả các trường cần thiết có tồn tại không
+  if (!userId || !items || !totalAmount || !paymentMethod) {
+    return res.status(400).json({ message: "Missing required fields." });
+  }
+
+  try {
+    // Tìm giá tiền cho từng sản phẩm dựa trên productId
+    const itemsWithPrice = await Promise.all(items.map(async (item) => {
+      const product = await Product.findById(item.productId);
+      if (!product) {
+        throw new Error(`Product with ID ${item.productId} not found`);
+      }
+      return {
+        productId: item.productId,
+        quantity: item.quantity,
+        price: product.ProductPrice // Lưu giá tiền từ sản phẩm
+      };
+    }));
+
+    // Tiến hành tạo đơn hàng
+    const newOrder = new Order({
+      userId,
+      items: itemsWithPrice,
+      totalAmount,
+      paymentMethod,
+      deliverStatus: 'pending'
+    });
+
+    const savedOrder = await newOrder.save();
+    return res.status(201).json(savedOrder);
+  } catch (error) {
+    console.error("Error creating order:", error);
+    return res.status(500).json({ message: "Error creating order.", error: error.message });
+  }
+};
+
+// Hàm để cập nhật deliverStatus
+const updateDeliverStatus = async (req, res) => {
+  const { orderId } = req.params;
+  const { newStatus } = req.body;
+
+  try {
+    const updatedOrder = await Order.findByIdAndUpdate(
+      orderId,
+      { deliverStatus: newStatus },
+      { new: true } // Trả về tài liệu đã cập nhật
+    );
+
+    if (!updatedOrder) {
+      return res.status(404).json({ message: "Order not found." });
+    }
+
+    res.status(200).json(updatedOrder);
+  } catch (error) {
+    console.error("Error updating deliver status:", error);
+    res.status(500).json({ message: "Error updating deliver status.", error: error.message });
+  }
+};
+
 module.exports = {
   getAllOrders,
   getOrdersByUserId,
-  getOrdersByDistributorProducts
+  getOrdersByDistributorProducts,
+  getAllOrders,
+  createOrder,
+  updateDeliverStatus,
 };

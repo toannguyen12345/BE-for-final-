@@ -1,4 +1,4 @@
-const { getOrdersByUserId, getOrdersByDistributorProducts, getAllOrders } = require("../controller/Order.controller");
+const { getOrdersByUserId, getOrdersByDistributorProducts, getAllOrders,createOrder,updateDeliverStatus } = require("../controller/Order.controller");
 const express = require("express");
 const routes = express.Router();
 const { Verify } = require("../middleware/Auth");
@@ -7,7 +7,9 @@ const { Verify } = require("../middleware/Auth");
 routes.get('/all', getAllOrders); // Khô
 routes.use(Verify);
 routes.get('/list/:userId', getOrdersByUserId);
+routes.post('/create',createOrder);
 routes.get('/distributor-products/:distributorId', getOrdersByDistributorProducts);
+routes.put('/update-status/:orderid',updateDeliverStatus)
 
 console.log("Order routes registered:", routes.stack.map(r => r.route?.path));
 

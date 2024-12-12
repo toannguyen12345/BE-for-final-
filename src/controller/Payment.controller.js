@@ -130,7 +130,8 @@ let result = { return_code: 0, return_message: "failed" };
         totalAmount: dataJson.amount,
         transactionId: dataJson.zp_trans_id.toString(),
         orderToken: dataJson.app_trans_id,
-        paymentStatus: 'COMPLETED'
+        paymentStatus: 'COMPLETED',
+        deliverStatus: 'pending'
       });
 
       const savedOrder = await newOrder.save();
