@@ -12,5 +12,5 @@ routes.put(
     upload.single("IMG"),
     distributorController.updateDistributorByID
   );
-routes.get("/findByID/:id",distributorController.findDistributorByID);
+routes.get("/findByDis/:id",distributorController.findDistributorByID);
 module.exports = { routes };

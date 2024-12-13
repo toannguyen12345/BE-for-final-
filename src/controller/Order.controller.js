@@ -81,19 +81,6 @@ const getOrdersByDistributorProducts = async (req, res) => {
   }
 };
 
-const getAllOrders = async (req, res) => {
-  try {
-    const orders = await Order.find()
-      .populate('userId') 
-      .populate('items.productId')
-      .sort({ createdAt: -1 }); 
-
-    res.status(200).json(orders);
-  } catch (error) {
-    console.error("Error fetching orders:", error);
-    res.status(500).json({ message: error.message });
-  }
-};
 
 const createOrder = async (req, res) => {
   const { userId, items, totalAmount, paymentMethod } = req.body;
