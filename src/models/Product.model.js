@@ -32,6 +32,9 @@ const productSchema = mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Distributor",
     },
+    productNameNormalized: {
+      type: String,
+    },
   },
   { versionKey: false }
 );

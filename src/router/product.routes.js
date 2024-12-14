@@ -14,7 +14,7 @@ routes.post(
   "/create",
   upload.single("IMG"),
   Middleware.Verify,
-  Middleware.IsDistributor,
+  // Middleware.IsDistributor,
   productController.addProduct
 );
 routes.get("/findByName/:name", productController.findProductByName);
@@ -22,7 +22,7 @@ routes.delete("/deleteByID/:id", productController.deleteProductById);
 routes.put(
   "/updateByID/:id",
   Middleware.Verify,
-  Middleware.IsAdmin,
+  // Middleware.IsDistributor,
   upload.single("IMG"),
   productController.updateProductById
 );

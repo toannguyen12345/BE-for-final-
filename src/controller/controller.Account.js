@@ -90,10 +90,9 @@ const SigupAccount = async (req, res) => {
 
 const SigInAccount = async (req, res) => {
   try {
-    const { account, password, userName, userEmail } = req.body;
+    const { account, password } = req.body;
     const userFind = await Account.findOne({ account }).populate("roles");
-    console.log(userFind);
-
+    console.log("â", userFind);
     console.log(account);
     console.log(password);
     const result = await Account.comparePassword(password, userFind.password);
@@ -101,28 +100,20 @@ const SigInAccount = async (req, res) => {
       res.status(401).send({ message: "Invalid account or password" });
       return;
     }
-
-    const roleNames = userFind.roles.map((role) => role.roleName);
-    const idUserFind = await Account.findOne({ account }).populate("user");
-
-    const idDistributor =
-      (await Account.findOne({ account }).populate("distributor")) || "";
-    const secret = process.env.SECRET_KEY;
-    const setTime = { expiresIn: "1h" };
-    if ((!idUserFind || !idUserFind.user) && !idDistributor) {
-      console.log("vo", idDistributor, idUserFind);
-      console.log("vo");
-      const token1 = jwt.sign({ roles: roleNames }, secret, setTime);
-      res.status(200).send({
-        message: "Login success for admin - No user info available",
-        token: token1,
-      });
-      return;
-    }
-    if (roleNames == "distributor") {
-      console.log("Distributor");
+    if (userFind.roles[0].roleName === "distributor") {
+      const roleNames = userFind.roles.map((role) => role.roleName);
+      const idUserFind = userFind.distributor;
+      const idAccount = userFind._id;
+      const secret = process.env.SECRET_KEY;
+      const setTime = { expiresIn: "1h" };
+      if (!idUserFind) {
+        console.log("vo", idUserFind, idUserFind.user);
+        return res.status(404).send({
+          message: "Login success for admin - No user info available",
+        });
+      }
       const token = jwt.sign(
-        { id: idUserFind.distributor._id, roles: roleNames },
+        { id: idUserFind, roles: roleNames, idAccount: idAccount._id },
         secret,
         setTime
       );
@@ -131,9 +122,24 @@ const SigInAccount = async (req, res) => {
         token: token,
       });
     }
+    const roleNames = userFind.roles.map((role) => role.roleName);
+    const idUserFind = await Account.findOne({ account }).populate("user");
+
+    const idDistributor =
+      (await Account.findOne({ account }).populate("distributor")) || "";
+    const secret = process.env.SECRET_KEY;
+    const setTime = { expiresIn: "1h" };
+    if (!idUserFind || !idUserFind.user || !userFind._id) {
+      console.log("vo", idDistributor, idUserFind);
+      res.status(404).send({
+        message: "Login success for admin - No user info available",
+      });
+      return;
+    }
+
     console.log("user123", idUserFind);
     const token = jwt.sign(
-      { id: idUserFind.user._id, roles: roleNames },
+      { id: idUserFind.user._id, roles: roleNames, idAccount: userFind._id },
       secret,
       setTime
     );
@@ -148,54 +154,6 @@ const SigInAccount = async (req, res) => {
     });
   }
 };
-// const SigInAccount = async (req, res) => {
-//   try {
-//     const { account, password, userName, userEmail } = req.body;
-//     const userFind = await Account.findOne({ account }).populate("roles");
-//     const idAccount = await Account.findOne({ account });
-//     const result = await Account.comparePassword(password, userFind.password);
-//     if (!result) {
-//       res.status(401).send({ message: "Invalid account or password" });
-//       return;
-//     }
-//     const roleNames = userFind.roles.map((role) => role.roleName);
-//     const idUserFind = await Account.findOne({ account }).populate("user");
-//     const secret = process.env.SECRET_KEY;
-//     const setTime = { expiresIn: "1h" };
-//     if (!idUserFind || !idUserFind.user) {
-//       console.log("vo");
-//       const token1 = jwt.sign({ roles: roleNames }, secret, setTime);
-//       res.status(200).send({
-//         message: "Login success for admin - No user info available",
-//         token: token1,
-//       });
-//       return;
-//     }
-//     if (!idUserFind || !idUserFind.user) {
-//       console.log("vo");
-//       const token1 = jwt.sign({ roles: roleNames }, secret, setTime);
-//       res.status(200).send({
-//         message: "Login success for admin - No user info available",
-//         token: token1,
-//       });
-//       return;
-//     }
-//     const token = jwt.sign(
-//       { id: idUserFind.user._id, roles: roleNames, idAccount: idAccount._id },
-//       secret,
-//       setTime
-//     );
-//     res.status(200).send({
-//       message: "Login success",
-//       token: token,
-//     });
-//   } catch (err) {
-//     console.log(err);
-//     res.status(500).send({
-//       message: err.message,
-//     });
-//   }
-// };
 
 const Test = async (req, res) => {
   const tem = await Account.find();
