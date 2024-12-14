@@ -2,10 +2,8 @@ const { getOrdersByUserId, getOrdersByDistributorProducts, getAllOrders,createOr
 const express = require("express");
 const routes = express.Router();
 const { Verify } = require("../middleware/Auth");
-
-// Route để lấy tất cả đơn hàng mà không cần xác thực
-routes.get('/all', getAllOrders); // Khô
-routes.put('/update-status/:orderid',updateDeliverStatus)
+routes.get('/all', getAllOrders); 
+routes.put('/update-status/:orderId', updateDeliverStatus);
 routes.use(Verify);
 routes.get('/list/:userId', getOrdersByUserId);
 routes.post('/create',createOrder);

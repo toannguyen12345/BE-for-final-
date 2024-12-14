@@ -25,8 +25,9 @@ const productSchema = mongoose.Schema(
       required: true,
     },
     category: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "category",
+    type: String,
+      enum: ['Leafy','Root','Cruciferous','Fruiting','Herbs'],
+ 
     },
     distributor: {
       type: mongoose.Schema.Types.ObjectId,

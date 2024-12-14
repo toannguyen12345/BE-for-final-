@@ -130,7 +130,7 @@ const updateDeliverStatus = async (req, res) => {
     const updatedOrder = await Order.findByIdAndUpdate(
       orderId,
       { deliverStatus: newStatus },
-      { new: true } // Trả về tài liệu đã cập nhật
+      { new: true } 
     );
 
     if (!updatedOrder) {

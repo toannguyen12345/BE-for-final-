@@ -6,23 +6,22 @@ const Middleware = require("../middleware/Auth");
 
 routes.get(
   "/list",
-  // Middleware.Verify,
-  // Middleware.IsAdmin,
+
   productController.listProduct
 );
 routes.post(
   "/create",
   upload.single("IMG"),
-  Middleware.Verify,
-  Middleware.IsDistributor,
+  // Middleware.Verify,
+  // Middleware.IsDistributor,
   productController.addProduct
 );
 routes.get("/findByName/:name", productController.findProductByName);
 routes.delete("/deleteByID/:id", productController.deleteProductById);
 routes.put(
   "/updateByID/:id",
-  Middleware.Verify,
-  Middleware.IsAdmin,
+  // Middleware.Verify,
+  // Middleware.IsDistributor,
   upload.single("IMG"),
   productController.updateProductById
 );
