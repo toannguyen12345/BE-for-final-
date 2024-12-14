@@ -3,6 +3,7 @@ const Distributor = require("../models/Distributors.model");
 const path = require("path");
 const fs = require("fs");
 const appRoot = require("app-root-path");
+const Product = require("../models/Product.model");
 
 const resolveImagePath = (folder, filename) =>
   path.join(appRoot.path, "uploads", folder, filename);
@@ -155,6 +156,41 @@ const findDistributorByID = async (req, res) => {
   }
 };
 
+const getProductsByDistributorId = async (req, res) => {
+  try {
+    const distributorId = req.params.id;
+    
+    const distributor = await Distributor.findById(distributorId);
+    if (!distributor) {
+      return res.status(404).json({ message: "Distributor not found" });
+    }
+
+    const products = await Product.find({ distributor: distributorId });
+
+    const updatedProducts = products.map(product => {
+      const productObj = product.toObject();
+      if (productObj.IMG) {
+        const imagePath = resolveImagePath("products", productObj.IMG);
+        productObj.IMG = fs.existsSync(imagePath) 
+          ? `/uploads/products/${productObj.IMG}` 
+          : null;
+      }
+      return productObj;
+    });
+
+    res.status(200).json({
+      distributor: distributor,
+      products: updatedProducts
+    });
+  } catch (error) {
+    console.error("Error getting products by distributor:", error);
+    res.status(500).json({ 
+      message: "Internal Server Error", 
+      error: error.message 
+    });
+  }
+};
+
 module.exports = {
   addDistributor,
   listDistributors,
@@ -162,4 +198,5 @@ module.exports = {
   updateDistributorByID,
   findDistributorByName,
   findDistributorByID,
+  getProductsByDistributorId,
 };

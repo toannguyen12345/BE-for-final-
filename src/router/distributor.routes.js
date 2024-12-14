@@ -13,4 +13,5 @@ routes.put(
     distributorController.updateDistributorByID
   );
 routes.get("/findByDis/:id",distributorController.findDistributorByID);
+routes.get("/getProductsByDistributorId/:id", distributorController.getProductsByDistributorId);
 module.exports = { routes };
