@@ -56,7 +56,6 @@ const addProduct = async (req, res, next) => {
     res.status(404).json({ message: error.message });
   }
 };
-
 const findProductByName = async (req, res, next) => {
   try {
     let name = req.params.name;
@@ -100,7 +99,6 @@ const findProductByName = async (req, res, next) => {
       .json({ message: "Internal Server Error", error: error.message });
   }
 };
-
 const deleteProductById = async (req, res, next) => {
   try {
     const ID = req.params.id;
