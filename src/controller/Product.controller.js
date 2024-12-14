@@ -32,10 +32,17 @@ const listProduct = async (req, res, next) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
-
+const removeVietnameseTones = (str) => {
+  return str
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // Loại bỏ dấu
+    .toLowerCase()
+    .trim();
+};
 const addProduct = async (req, res, next) => {
   try {
     console.log("Request body:", req.body);
+    const productNameNormalizedd = removeVietnameseTones(req.body.productName);
     const newProduct = new Product({
       productName: req.body.productName,
       productDescription: req.body.productDescription,
@@ -44,6 +51,7 @@ const addProduct = async (req, res, next) => {
       category: req.body.category,
       IMG: req.file ? req.file.filename : null,
       distributor: req.body.userId,
+      productNameNormalized: productNameNormalizedd,
     });
 
     const savedProduct = await newProduct.save();
@@ -56,32 +64,36 @@ const addProduct = async (req, res, next) => {
     res.status(404).json({ message: error.message });
   }
 };
-
+const normalizeStringForSearch = (str) => {
+  if (typeof str !== "string") return ""; // Đảm bảo đầu vào là chuỗi
+  return str
+    .normalize("NFD") // Chuẩn hóa Unicode (tách ký tự đặc biệt, dấu tiếng Việt)
+    .replace(/[\u0300-\u036f]/g, "") // Loại bỏ dấu
+    .replace(/[^a-zA-Z0-9\s]/g, "") // Loại bỏ ký tự đặc biệt (chỉ giữ chữ, số, khoảng trắng)
+    .toLowerCase() // Chuyển thành chữ thường
+    .trim(); // Xóa khoảng trắng thừa
+};
 const findProductByName = async (req, res, next) => {
   try {
     let name = req.params.name;
-    console.log("Find product by name:", typeof name);
+
+    console.log("Find product by name (raw):", name);
 
     // Kiểm tra kiểu dữ liệu
     if (typeof name !== "string") {
       return res.status(400).json({ message: "Search term must be a string" });
     }
 
-    name = name.trim(); // Xóa khoảng trắng thừa
-    console.log("Search term received by backend:", name);
+    // Chuẩn hóa tên để tìm kiếm
+    const normalizedSearchTerm = removeVietnameseTones(name);
+    const products = await Product.find({
+      productNameNormalized: { $regex: normalizedSearchTerm, $options: "i" },
+    });
 
-    // Lấy toàn bộ danh sách sản phẩm
-    const products = await Product.find({});
-    console.log("Product found", products);
+    console.log("Products found:", products);
 
-    // Tìm kiếm gần đúng trong danh sách sản phẩm
-    const filteredProducts = products.filter((product) =>
-      product.productName.toLowerCase().includes(name.toLowerCase())
-    );
-
-    console.log("Filtered products:", filteredProducts);
-
-    const updatedProduct = filteredProducts.map((product) => {
+    // Xử lý ảnh sản phẩm
+    const updatedProduct = products.map((product) => {
       const productObj = product.toObject();
       if (productObj.IMG) {
         const imagePath = resolveImagePath("products", productObj.IMG);
@@ -203,4 +215,6 @@ module.exports = {
   deleteProductById,
   updateProductById,
   findProductByID,
+  
+  
 };

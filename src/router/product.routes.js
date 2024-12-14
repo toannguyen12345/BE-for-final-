@@ -6,7 +6,6 @@ const Middleware = require("../middleware/Auth");
 
 routes.get(
   "/list",
-
   productController.listProduct
 );
 routes.post(
@@ -21,6 +20,7 @@ routes.delete("/deleteByID/:id", productController.deleteProductById);
 routes.put(
   "/updateByID/:id",
   // Middleware.Verify,
+
   // Middleware.IsDistributor,
   upload.single("IMG"),
   productController.updateProductById

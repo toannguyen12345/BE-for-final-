@@ -81,7 +81,7 @@ const IsUser = async (req, res, next) => {
 
 const IsDistributor = async (req, res, next) => {
   try {
-    const temp = req.body.userId;
+    const temp = req.params.id;
     console.log("h2", temp);
     const user = await Account.findOne({ distributor: temp });
     console.log("user", user);
