@@ -12,7 +12,8 @@ const config = {
   key2: "kLtgPl8HHhfvMuDHPwKfgfsY4Ydm9eIz",
   endpoint: "https://sb-openapi.zalopay.vn/v2/create",
   querytransaction: "https://sb-openapi.zalopay.vn/v2/query",
-  callback_url: "https://5c70-1-55-21-170.ngrok-free.app/API/Payment/callback"
+  callback_url:
+    "https://2f1e-2405-4802-b545-9ce0-9914-6ca5-1c74-85d.ngrok-free.app/API/Payment/callback",
 };
 
 const createOrder = (totalPay, items, userId) => {
@@ -26,12 +27,12 @@ const createOrder = (totalPay, items, userId) => {
     embed_data: JSON.stringify({
       redirecturl: "http://localhost:5173/user/history1",
       userId: userId,
-      items: items
+      items: items,
     }),
     amount: totalPay,
     description: `Fresh&Clean - Payment for the order #${transID}`,
     bank_code: "zalopayapp",
-    callback_url: config.callback_url
+    callback_url: config.callback_url,
   };
 };
 
@@ -57,20 +58,24 @@ const calculateMac = (order) => {
 const payment = async (req, res) => {
   try {
     const { totalPayment, productIds, userId } = req.body;
-    console.log("Payment request received:", { totalPayment, productIds, userId });
+    console.log("Payment request received:", {
+      totalPayment,
+      productIds,
+      userId,
+    });
 
     // Lấy thông tin cart items và product IDs
     const cartItems = await Cart.find({
-      _id: { $in: productIds }
-    }).populate('product');
+      _id: { $in: productIds },
+    }).populate("product");
 
     // Tạo mảng items với số lượng và tổng tiền của từng sản phẩm
-    const items = cartItems.map(item => ({
+    const items = cartItems.map((item) => ({
       productId: item.product._id,
       productName: item.product.productName,
       quantity: item.quantity,
       price: item.product.ProductPrice,
-      itemTotal: item.product.ProductPrice * item.quantity
+      itemTotal: item.product.ProductPrice * item.quantity,
     }));
 
     // Tạo ZaloPay order với thông tin chi tiết sản phẩm
@@ -84,7 +89,7 @@ const payment = async (req, res) => {
     // Lưu mapping giữa order và cart items
     paymentMapping[order.app_trans_id] = {
       cartIds: productIds,
-      items: items
+      items: items,
     };
 
     return res.json(response.data);
@@ -92,46 +97,46 @@ const payment = async (req, res) => {
     console.error("Payment error:", error);
     return res.status(500).json({
       error: "Payment failed",
-      message: error.message
+      message: error.message,
     });
   }
 };
 
 const callbackPayment = async (req, res) => {
-let result = { return_code: 0, return_message: "failed" };
-  
+  let result = { return_code: 0, return_message: "failed" };
+
   try {
     const { data, mac } = req.body;
     console.log("Callback received:", { data, mac });
-    
+
     const dataJson = JSON.parse(data);
     const embedData = JSON.parse(dataJson.embed_data);
     const userId = embedData.userId;
     const items = embedData.items; // Lấy thông tin items từ embed_data
-    
+
     console.log("Payment callback data:", {
       userId,
       items,
       amount: dataJson.amount,
-      transactionId: dataJson.zp_trans_id
+      transactionId: dataJson.zp_trans_id,
     });
 
     if (dataJson.zp_trans_id) {
       // Tạo order mới với thông tin chi tiết từng sản phẩm
       const newOrder = new Order({
         userId: userId,
-        items: items.map(item => ({
+        items: items.map((item) => ({
           productId: item.productId,
           productName: item.productName,
           price: item.price,
           quantity: item.quantity,
-          itemTotal: item.itemTotal
+          itemTotal: item.itemTotal,
         })),
         totalAmount: dataJson.amount,
         transactionId: dataJson.zp_trans_id.toString(),
         orderToken: dataJson.app_trans_id,
-        paymentStatus: 'COMPLETED',
-        deliverStatus: 'pending'
+        paymentStatus: "COMPLETED",
+        deliverStatus: "pending",
       });
 
       const savedOrder = await newOrder.save();
@@ -140,7 +145,7 @@ let result = { return_code: 0, return_message: "failed" };
       // Xóa cart items sau khi đã tạo order
       const cartIds = paymentMapping[dataJson.app_trans_id]?.cartIds || [];
       await Cart.deleteMany({
-        _id: { $in: cartIds }
+        _id: { $in: cartIds },
       });
 
       result.return_code = 1;
@@ -163,7 +168,7 @@ const checkTransactionStatus = async (req, res) => {
 
     const data = {
       app_id: config.app_id,
-      app_trans_id: app_trans_id
+      app_trans_id: app_trans_id,
     };
 
     const mac = CryptoJS.HmacSHA256(
@@ -173,7 +178,7 @@ const checkTransactionStatus = async (req, res) => {
 
     const response = await axios.post(config.querytransaction, {
       ...data,
-      mac: mac
+      mac: mac,
     });
 
     return res.json(response.data);
@@ -189,5 +194,5 @@ const paymentMapping = {};
 module.exports = {
   payment,
   callbackPayment,
-  checkTransactionStatus
+  checkTransactionStatus,
 };

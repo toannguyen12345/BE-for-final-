@@ -9,8 +9,8 @@ const resolveImagePath = (folder, filename) =>
 
 const listCart = async (req, res) => {
   try {
-    const cartList = await Cart.find().populate("product");
-    
+    const id = req.params.id;
+    const cartList = await Cart.find({ user: id }).populate("product");
     const updatedCarts = cartList
       .filter((item) => item.product)
       .map((item) => {
