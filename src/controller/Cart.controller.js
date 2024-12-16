@@ -36,26 +36,29 @@ const listCart = async (req, res) => {
 
 const addCart = async (req, res) => {
   try {
-    const { product: productId, quantity } = req.body;
-
-    const existingProduct = await Product.findById(productId);
+    const { product, user, quantity } = req.body;
+    console.log("1", product, user, quantity);
+    const existingProduct = await Product.findById(product);
+    console.log("2", existingProduct);
     if (!existingProduct) {
       return res.status(404).json({ message: "Sản phẩm không tồn tại" });
     }
-
-    const existingCart = await Cart.findOne({ product: productId });
-    if (existingCart) {
-      const updatedCart = await Cart.findOneAndUpdate(
-        { product: productId },
-        { $inc: { quantity } },
-        { new: true }
-      );
-      return res.status(200).json(updatedCart);
+    const existUserinCart = await Cart.findOne({
+      user: user,
+      product: product,
+    });
+    console.log("3", existUserinCart);
+    if (existUserinCart === null) {
+      const newCart = new Cart(req.body);
+      const result = await newCart.save();
+      return res.status(201).json(result);
     }
-
-    const newCart = new Cart(req.body);
-    const result = await newCart.save();
-    res.status(201).json(result);
+    const temp = await Cart.findByIdAndUpdate(
+      { _id: existUserinCart._id },
+      { $inc: { quantity } },
+      { new: true }
+    );
+    return res.status(200).json(temp);
   } catch (error) {
     console.error("Error adding to cart:", error.message);
     res.status(500).json({ message: error.message });
@@ -64,25 +67,31 @@ const addCart = async (req, res) => {
 
 const removeCart = async (req, res) => {
   try {
-    const { _id } = req.body;
-
-    const productInCart = await Cart.findById(_id);
-    if (!productInCart) {
-      return res
-        .status(404)
-        .json({ message: "Sản phẩm không tồn tại trong giỏ hàng" });
+    const { product, user, quantity } = req.body;
+    console.log("1", req.body);
+    const existingProduct = await Product.findById(product);
+    console.log("2", existingProduct);
+    if (!existingProduct) {
+      return res.status(404).json({ message: "Sản phẩm không tồn tại" });
     }
-
-    if (productInCart.quantity > 1) {
-      const updatedCart = await Cart.findByIdAndUpdate(
-        _id,
+    const existUserinCart = await Cart.findOne({
+      user: user,
+      product: product,
+    });
+    console.log("3", existUserinCart);
+    if (existUserinCart === null) {
+      const newCart = new Cart(req.body);
+      const result = await newCart.save();
+      return res.status(201).json(result);
+    } else if (existUserinCart.quantity > 1) {
+      const temp = await Cart.findByIdAndUpdate(
+        { _id: existUserinCart._id },
         { $inc: { quantity: -1 } },
         { new: true }
       );
-      return res.status(200).json(updatedCart);
+      return res.status(200).json(temp);
     }
-
-    await Cart.findByIdAndDelete(_id);
+    await Cart.findByIdAndDelete(existUserinCart);
     res.status(200).json({ message: "Sản phẩm đã bị xóa khỏi giỏ hàng" });
   } catch (error) {
     console.error("Error removing from cart:", error.message);
@@ -92,10 +101,14 @@ const removeCart = async (req, res) => {
 
 const clean = async (req, res) => {
   try {
-    const { _id } = req.body;
-
-    const product = await Cart.findByIdAndDelete(_id);
-    if (!product) {
+    const { product, user, quantity } = req.body;
+    console.log("1", req.body);
+    const findProduct = await Cart.findOne({ user: user, product: product });
+    console.log("2", findProduct);
+    const productFind = await Cart.findByIdAndDelete({
+      _id: findProduct._id,
+    });
+    if (!productFind) {
       return res
         .status(404)
         .json({ message: "Sản phẩm không tồn tại trong giỏ hàng" });

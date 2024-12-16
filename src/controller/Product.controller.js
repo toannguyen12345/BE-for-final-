@@ -101,7 +101,7 @@ const findProductByName = async (req, res, next) => {
           ? `/uploads/products/${productObj.IMG}`
           : null;
       }
-      return productObj;  
+      return productObj;
     });
 
     res.status(200).json({ products: updatedProduct });
@@ -215,6 +215,4 @@ module.exports = {
   deleteProductById,
   updateProductById,
   findProductByID,
-  
-  
 };

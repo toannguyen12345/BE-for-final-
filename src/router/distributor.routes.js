@@ -12,10 +12,14 @@ routes.post(
 routes.delete("/delete/:id", distributorController.deleteDistributorByID);
 routes.get("/findByName/:name", distributorController.findDistributorByName);
 routes.put(
-    "/updateByID/:id",
-    upload.single("IMG"),
-    distributorController.updateDistributorByID
-  );
-routes.get("/findByDis/:id",distributorController.findDistributorByID);
-routes.get("/getProductsByDistributorId/:id", distributorController.getProductsByDistributorId);
+  "/updateByID/:id",
+  upload.single("IMG"),
+  distributorController.updateDistributorByID
+);
+routes.get("/findByDis/:id", distributorController.findDistributorByID);
+routes.get(
+  "/getProductsByDistributorId/:id",
+  distributorController.getProductsByDistributorId
+);
+routes.get("/listProduct/:id", distributorController.listProductDistributors);
 module.exports = { routes };

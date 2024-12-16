@@ -194,11 +194,10 @@ const findDistributorByID = async (req, res) => {
   }
 };
 
-
 const getProductsByDistributorId = async (req, res) => {
   try {
     const distributorId = req.params.id;
-    
+
     const distributor = await Distributor.findById(distributorId);
     if (!distributor) {
       return res.status(404).json({ message: "Distributor not found" });
@@ -206,12 +205,12 @@ const getProductsByDistributorId = async (req, res) => {
 
     const products = await Product.find({ distributor: distributorId });
 
-    const updatedProducts = products.map(product => {
+    const updatedProducts = products.map((product) => {
       const productObj = product.toObject();
       if (productObj.IMG) {
         const imagePath = resolveImagePath("products", productObj.IMG);
-        productObj.IMG = fs.existsSync(imagePath) 
-          ? `/uploads/products/${productObj.IMG}` 
+        productObj.IMG = fs.existsSync(imagePath)
+          ? `/uploads/products/${productObj.IMG}`
           : null;
       }
       return productObj;
@@ -219,14 +218,27 @@ const getProductsByDistributorId = async (req, res) => {
 
     res.status(200).json({
       distributor: distributor,
-      products: updatedProducts
+      products: updatedProducts,
     });
   } catch (error) {
     console.error("Error getting products by distributor:", error);
-    res.status(500).json({ 
-      message: "Internal Server Error", 
-      error: error.message 
+    res.status(500).json({
+      message: "Internal Server Error",
+      error: error.message,
     });
+  }
+};
+const listProductDistributors = async (req, res, next) => {
+  try {
+    const id = req.params.id;
+    const list = await Product.find({ distributor: id });
+    console.log(list);
+    res.status(200).json({ products: list });
+  } catch (error) {
+    console.error("Error finding product by ID:", error);
+    res
+      .status(500)
+      .json({ message: "Internal Server Error", error: error.message });
   }
 };
 
@@ -238,4 +250,5 @@ module.exports = {
   findDistributorByName,
   findDistributorByID,
   getProductsByDistributorId,
+  listProductDistributors,
 };
