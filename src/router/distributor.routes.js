@@ -22,4 +22,5 @@ routes.get(
   distributorController.getProductsByDistributorId
 );
 routes.get("/listProduct/:id", distributorController.listProductDistributors);
+routes.put("/updateActive/:id", distributorController.updateDistributorActiveStatus);
 module.exports = { routes };

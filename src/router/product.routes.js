@@ -19,9 +19,9 @@ routes.get("/findByName/:name", productController.findProductByName);
 routes.delete("/deleteByID/:id", productController.deleteProductById);
 routes.put(
   "/updateByID/:id",
-  // Middleware.Verify,
+  Middleware.Verify,
 
-  // Middleware.IsDistributor,
+  Middleware.IsDistributor,
   upload.single("IMG"),
   productController.updateProductById
 );

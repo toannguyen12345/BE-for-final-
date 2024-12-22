@@ -92,60 +92,39 @@ const SigInAccount = async (req, res) => {
   try {
     const { account, password } = req.body;
     const userFind = await Account.findOne({ account }).populate("roles");
-    console.log("â", userFind);
-    console.log(account);
-    console.log(password);
+    
+    // Kiểm tra xem tài khoản có tồn tại không
+    if (!userFind) {
+      return res.status(401).send({ message: "Invalid account or password" });
+    }
+
+    // Kiểm tra trạng thái của nhà phân phối
+    if (userFind.roles[0].roleName === "distributor") {
+      const distributor = await Distributor.findById(userFind.distributor);
+      if (distributor && distributor.isActive === "no") {
+        return res.status(403).send({ message: "Distributor account is inactive" });
+      }
+    }
+
     const result = await Account.comparePassword(password, userFind.password);
     if (!result) {
-      res.status(401).send({ message: "Invalid account or password" });
-      return;
+      return res.status(401).send({ message: "Invalid account or password" });
     }
-    if (userFind.roles[0].roleName === "distributor") {
-      const roleNames = userFind.roles.map((role) => role.roleName);
-      const idUserFind = userFind.distributor;
-      const idAccount = userFind._id;
-      const secret = process.env.SECRET_KEY;
-      const setTime = { expiresIn: "1h" };
-      if (!idUserFind) {
-        console.log("vo", idUserFind, idUserFind.user);
-        return res.status(404).send({
-          message: "Login success for admin - No user info available",
-        });
-      }
-      const token = jwt.sign(
-        { id: idUserFind, roles: roleNames, idAccount: idAccount._id },
-        secret,
-        setTime
-      );
-      return res.status(200).send({
-        message: "Login success",
-        token: token,
-      });
-    }
-    const roleNames = userFind.roles.map((role) => role.roleName);
-    const idUserFind = await Account.findOne({ account }).populate("roles");
 
-    const idDistributor =
-      (await Account.findOne({ account }).populate("distributor")) || "";
+    // Tiến hành tạo token nếu tất cả đều hợp lệ
+    const roleNames = userFind.roles.map((role) => role.roleName);
+    const idUserFind = userFind.distributor;
+    const idAccount = userFind._id;
     const secret = process.env.SECRET_KEY;
     const setTime = { expiresIn: "1h" };
-    if (!idUserFind || !idUserFind.user || !userFind._id) {
-      console.log("idUserFind", idUserFind);
-      console.log("idUserFind user", idUserFind.user);
-      console.log("userFind _id ", userFind._id);
-      res.status(404).send({
-        message: "Login success for admin - No user info available",
-      });
-      return;
-    }
 
-    console.log("user123", idUserFind);
     const token = jwt.sign(
-      { id: idUserFind.user._id, roles: roleNames, idAccount: userFind._id },
+      { id: idUserFind, roles: roleNames, idAccount: idAccount },
       secret,
       setTime
     );
-    res.status(200).send({
+
+    return res.status(200).send({
       message: "Login success",
       token: token,
     });
@@ -156,7 +135,6 @@ const SigInAccount = async (req, res) => {
     });
   }
 };
-
 const Test = async (req, res) => {
   const tem = await Account.find();
   res.status(200).send({

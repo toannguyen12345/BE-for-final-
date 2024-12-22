@@ -28,6 +28,11 @@ const distributorSchema = mongoose.Schema(
       type: String,
       required: false,
     },
+    isActive: {
+      type: String,
+      enum: ["yes", "no"],
+      default: "no",
+    },
   },
   { versionKey: false }
 );

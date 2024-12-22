@@ -36,14 +36,13 @@ const getOrdersByDistributorProducts = async (req, res) => {
     console.log("Fetching orders for distributor products:", distributorId);
 
     // 1. Lấy tất cả sản phẩm của distributor
-    const distributorProducts = await Product.find({ userId: distributorId });
+    const distributorProducts = await Product.find({ distributor: distributorId });
     const productIds = distributorProducts.map((product) =>
       product._id.toString()
     );
 
     console.log("Distributor product IDs:", productIds);
 
-    // 2. Lấy các order có chứa sản phẩm của distributor
     const allOrders = await Order.find({
       "items.productId": { $in: productIds },
     }).sort({ createdAt: -1 });

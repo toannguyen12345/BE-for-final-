@@ -228,6 +228,39 @@ const getProductsByDistributorId = async (req, res) => {
     });
   }
 };
+const updateDistributorActiveStatus = async (req, res) => {
+  try {
+    const ID = req.params.id; // Lấy ID từ tham số URL
+    const { isActive } = req.body; // Lấy giá trị isActive từ body
+
+    // Kiểm tra giá trị isActive có hợp lệ không
+    if (!["yes", "no"].includes(isActive)) {
+      return res.status(400).json({ message: "Invalid value for isActive" });
+    }
+
+    // Cập nhật trạng thái isActive của nhà phân phối
+    const updatedDistributor = await Distributor.findByIdAndUpdate(
+      ID,
+      { isActive: isActive },
+      { new: true } // Trả về bản ghi đã cập nhật
+    );
+
+    if (!updatedDistributor) {
+      return res.status(404).json({ message: "Distributor not found" });
+    }
+
+    res.status(200).json({
+      message: "Distributor active status updated successfully",
+      distributor: updatedDistributor,
+    });
+  } catch (error) {
+    console.error("Error updating distributor active status:", error);
+    res.status(500).json({
+      message: "Internal Server Error",
+      error: error.message,
+    });
+  }
+};
 const listProductDistributors = async (req, res, next) => {
   try {
     const id = req.params.id;
@@ -251,4 +284,5 @@ module.exports = {
   findDistributorByID,
   getProductsByDistributorId,
   listProductDistributors,
+  updateDistributorActiveStatus,
 };
