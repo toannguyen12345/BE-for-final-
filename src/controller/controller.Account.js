@@ -92,23 +92,20 @@ const SigInAccount = async (req, res) => {
   try {
     const { account, password } = req.body;
     const userFind = await Account.findOne({ account }).populate("roles");
-    
-    // Kiểm tra xem tài khoản có tồn tại không
-    if (!userFind) {
-      return res.status(401).send({ message: "Invalid account or password" });
-    }
 
-    // Kiểm tra trạng thái của nhà phân phối
+    if (!userFind) {
+      return res.status(401).send({ message: "Tài khoản hoặc mật khẩu sai" });
+    }
     if (userFind.roles[0].roleName === "distributor") {
       const distributor = await Distributor.findById(userFind.distributor);
       if (distributor && distributor.isActive === "no") {
-        return res.status(403).send({ message: "Distributor account is inactive" });
+        return res.status(403).send({ message: "Tài khoản chưa được xác,hãy đợi xác thực" });
       }
     }
 
     const result = await Account.comparePassword(password, userFind.password);
     if (!result) {
-      return res.status(401).send({ message: "Invalid account or password" });
+      return res.status(401).send({ message: "Tài khoản hoặc mật khẩu sai" });
     }
 
     // Tiến hành tạo token nếu tất cả đều hợp lệ
