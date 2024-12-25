@@ -87,7 +87,7 @@ const getAllOrders = async (req, res) => {
 
 const createOrder = async (req, res) => {
   const { userId, items, totalAmount, paymentMethod } = req.body;
-
+  console.log("test nhé", req.body);
   // Kiểm tra xem tất cả các trường cần thiết có tồn tại không
   if (!userId || !items || !totalAmount || !paymentMethod) {
     return res.status(400).json({ message: "Missing required fields." });
@@ -138,7 +138,7 @@ const updateDeliverStatus = async (req, res) => {
     const updatedOrder = await Order.findByIdAndUpdate(
       orderId,
       { deliverStatus: newStatus },
-      { new: true } 
+      { new: true }
     );
 
     if (!updatedOrder) {
@@ -148,12 +148,10 @@ const updateDeliverStatus = async (req, res) => {
     res.status(200).json(updatedOrder);
   } catch (error) {
     console.error("Error updating deliver status:", error);
-    res
-      .status(500)
-      .json({
-        message: "Error updating deliver status.",
-        error: error.message,
-      });
+    res.status(500).json({
+      message: "Error updating deliver status.",
+      error: error.message,
+    });
   }
 };
 

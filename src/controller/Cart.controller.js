@@ -121,4 +121,18 @@ const clean = async (req, res) => {
   }
 };
 
-module.exports = { listCart, addCart, removeCart, clean };
+const cleanFull = async (req, res, next) => {
+  try {
+    const idCart = req.params.id;
+    console.log("1", idCart);
+    const removeItemInCart = await Cart.deleteMany({ user: idCart });
+    if (!removeItemInCart) {
+      return res.status(404).json({ message: "id không tồn tại" });
+    }
+    res.status(200).json({ message: "Thành Công" });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "lỗi rồi " });
+  }
+};
+module.exports = { listCart, addCart, removeCart, clean, cleanFull };
