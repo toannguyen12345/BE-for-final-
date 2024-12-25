@@ -70,8 +70,8 @@ const normalizeStringForSearch = (str) => {
     .normalize("NFD") // Chuẩn hóa Unicode (tách ký tự đặc biệt, dấu tiếng Việt)
     .replace(/[\u0300-\u036f]/g, "") // Loại bỏ dấu
     .replace(/[^a-zA-Z0-9\s]/g, "") // Loại bỏ ký tự đặc biệt (chỉ giữ chữ, số, khoảng trắng)
-    .toLowerCase() // Chuyển thành chữ thường
-    .trim(); // Xóa khoảng trắng thừa
+    .toLowerCase() 
+    .trim();  
 };
 const findProductByName = async (req, res, next) => {
   try {
@@ -79,12 +79,10 @@ const findProductByName = async (req, res, next) => {
 
     console.log("Find product by name (raw):", name);
 
-    // Kiểm tra kiểu dữ liệu
     if (typeof name !== "string") {
       return res.status(400).json({ message: "Search term must be a string" });
     }
 
-    // Chuẩn hóa tên để tìm kiếm
     const normalizedSearchTerm = removeVietnameseTones(name);
     const products = await Product.find({
       productNameNormalized: { $regex: normalizedSearchTerm, $options: "i" },

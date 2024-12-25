@@ -26,7 +26,7 @@ const OrderSchema = new mongoose.Schema(
           type: Number,
           default: 1,
         },
-      },
+      },  
     ],
     totalAmount: Number,
     paymentMethod: {
