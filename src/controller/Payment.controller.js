@@ -13,7 +13,7 @@ const config = {
   endpoint: "https://sb-openapi.zalopay.vn/v2/create",
   querytransaction: "https://sb-openapi.zalopay.vn/v2/query",
   callback_url:
-    "https://2f1e-2405-4802-b545-9ce0-9914-6ca5-1c74-85d.ngrok-free.app/API/Payment/callback",
+    "https://30b7-116-98-62-104.ngrok-free.app/API/Payment/callback",
 };
 
 const createOrder = (totalPay, items, userId) => {
