@@ -104,6 +104,7 @@ const createOrder = async (req, res) => {
         return {
           productId: item.productId,
           quantity: item.quantity,
+          productName: item.productName,
           price: product.ProductPrice, // Lưu giá tiền từ sản phẩm
         };
       })
