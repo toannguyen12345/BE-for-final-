@@ -43,6 +43,11 @@ const productSchema = mongoose.Schema(
 productSchema.pre("save", async function (next) {
   const product = this;
   console.log("Before save", product.productName);
+
+  if (!product.isNew) {
+    return next();
+  }
+
   const checkProduct = await mongoose.model("Product").findOne({
     productName: { $regex: "^" + product.productName + "$", $options: "" },
   });
