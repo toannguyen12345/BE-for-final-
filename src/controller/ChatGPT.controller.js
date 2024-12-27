@@ -14,7 +14,7 @@ const chatWithGPT = async (req, res) => {
     const completion = await openai.chat.completions.create({
       messages: [{ role: 'user', content: message }],
       model: "gpt-3.5-turbo",
-      max_tokens: 150
+      max_tokens: 500
     });
 
     const response = completion.choices[0].message.content;

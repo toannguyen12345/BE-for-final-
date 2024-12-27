@@ -47,7 +47,7 @@ const OrderSchema = new mongoose.Schema(
     },
     deliverStatus: {
       type: String,
-      enum: ["pending", "delivered", "canceled"],
+      enum: ["pending", "delivered", "canceled","delivering"],
       default: "pending",
     },
     createdAt: {

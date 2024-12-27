@@ -12,7 +12,7 @@ const config = {
   key2: "kLtgPl8HHhfvMuDHPwKfgfsY4Ydm9eIz",
   endpoint: "https://sb-openapi.zalopay.vn/v2/create",
   querytransaction: "https://sb-openapi.zalopay.vn/v2/query",
-  callback_url: "https://b89b-2405-4800-5f09-4a00-9864-ef8d-db2b-cac1.ngrok-free.app/API/Payment/callback"
+  callback_url: "https://4fe6-171-225-184-192.ngrok-free.app/API/Payment/callback"
 };
 
 const createOrder = (totalPay, items, userId) => {
@@ -24,7 +24,7 @@ const createOrder = (totalPay, items, userId) => {
     app_time: Date.now(),
     item: JSON.stringify(items),
     embed_data: JSON.stringify({
-      redirecturl: "http://localhost:5173/user/history1",
+      redirecturl: "http://localhost:5173",
       userId: userId,
       items: items,
     }),
@@ -63,12 +63,10 @@ const payment = async (req, res) => {
       userId,
     });
 
-    // Lấy thông tin cart items và product IDs
     const cartItems = await Cart.find({
       _id: { $in: productIds },
     }).populate("product");
 
-    // Tạo mảng items với số lượng và tổng tiền của từng sản phẩm
     const items = cartItems.map((item) => ({
       productId: item.product._id,
       productName: item.product.productName,
@@ -77,7 +75,12 @@ const payment = async (req, res) => {
       itemTotal: item.product.ProductPrice * item.quantity,
     }));
 
-    // Tạo ZaloPay order với thông tin chi tiết sản phẩm
+    for (const item of items) {
+      await Product.findByIdAndUpdate(item.productId, {
+        $inc: { ProductQuantity: -item.quantity },
+      });
+    }
+
     const order = createOrder(totalPayment, items, userId);
     order.mac = calculateMac(order);
     console.log("Created ZaloPay order:", order);
@@ -85,7 +88,6 @@ const payment = async (req, res) => {
     const response = await axios.post(config.endpoint, null, { params: order });
     console.log("ZaloPay response:", response.data);
 
-    // Lưu mapping giữa order và cart items
     paymentMapping[order.app_trans_id] = {
       cartIds: productIds,
       items: items,
@@ -111,8 +113,7 @@ const callbackPayment = async (req, res) => {
     const dataJson = JSON.parse(data);
     const embedData = JSON.parse(dataJson.embed_data);
     const userId = embedData.userId;
-    const items = embedData.items; // Lấy thông tin items từ embed_data
-
+    const items = embedData.items; 
     console.log("Payment callback data:", {
       userId,
       items,
@@ -121,7 +122,6 @@ const callbackPayment = async (req, res) => {
     });
 
     if (dataJson.zp_trans_id) {
-      // Tạo order mới với thông tin chi tiết từng sản phẩm
       const newOrder = new Order({
         userId: userId,
         items: items.map((item) => ({
@@ -141,7 +141,6 @@ const callbackPayment = async (req, res) => {
       const savedOrder = await newOrder.save();
       console.log("Order created successfully:", savedOrder);
 
-      // Xóa cart items sau khi đã tạo order
       const cartIds = paymentMapping[dataJson.app_trans_id]?.cartIds || [];
       await Cart.deleteMany({
         _id: { $in: cartIds },
@@ -187,7 +186,6 @@ const checkTransactionStatus = async (req, res) => {
   }
 };
 
-// Temporary storage for payment mapping
 const paymentMapping = {};
 
 module.exports = {

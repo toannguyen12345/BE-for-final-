@@ -20,10 +20,11 @@ routes.delete("/deleteByID/:id", productController.deleteProductById);
 routes.put(
   "/updateByID/:id",
   // Middleware.Verify,
-
   // Middleware.IsDistributor,
   upload.single("IMG"),
   productController.updateProductById
 );
 routes.get("/findByID/:id", productController.findProductByID);
+routes.put("/updateQuantity/:id", productController.updateProductQuantity);
+
 module.exports = { routes };

@@ -230,19 +230,16 @@ const getProductsByDistributorId = async (req, res) => {
 };
 const updateDistributorActiveStatus = async (req, res) => {
   try {
-    const ID = req.params.id; // Lấy ID từ tham số URL
-    const { isActive } = req.body; // Lấy giá trị isActive từ body
-
-    // Kiểm tra giá trị isActive có hợp lệ không
+    const ID = req.params.id; 
+    const { isActive } = req.body; 
     if (!["yes", "no"].includes(isActive)) {
       return res.status(400).json({ message: "Invalid value for isActive" });
     }
 
-    // Cập nhật trạng thái isActive của nhà phân phối
     const updatedDistributor = await Distributor.findByIdAndUpdate(
       ID,
       { isActive: isActive },
-      { new: true } // Trả về bản ghi đã cập nhật
+      { new: true } 
     );
 
     if (!updatedDistributor) {

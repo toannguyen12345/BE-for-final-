@@ -206,6 +206,39 @@ const findProductByID = async (req, res) => {
   }
 };
 
+const updateProductQuantity = async (req, res) => {
+  try {
+    const { id } = req.params; // Lấy ID sản phẩm từ params
+    const { quantity } = req.body; // Lấy số lượng từ body
+
+    // Tìm sản phẩm theo ID
+    const product = await Product.findById(id);
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    // Kiểm tra số lượng nhận vào
+    if (quantity <= 0) {
+      return res.status(400).json({ message: "Quantity must be greater than zero" });
+    }
+
+    // Cập nhật số lượng sản phẩm
+    product.ProductQuantity -= quantity; // Trừ số lượng nhận vào số lượng hiện có
+    if (product.ProductQuantity < 0) {
+      return res.status(400).json({ message: "Insufficient product quantity" });
+    }
+
+    const updatedProduct = await product.save(); // Lưu thay đổi vào DB
+    res.status(200).json({
+      message: "Product quantity updated successfully",
+      product: updatedProduct,
+    });
+  } catch (error) {
+    console.error("Error updating product quantity:", error);
+    res.status(500).json({ message: "Internal Server Error", error: error.message });
+  }
+};
+
 module.exports = {
   listProduct,
   addProduct,
@@ -213,4 +246,5 @@ module.exports = {
   deleteProductById,
   updateProductById,
   findProductByID,
+  updateProductQuantity,
 };
