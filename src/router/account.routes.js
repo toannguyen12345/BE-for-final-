@@ -14,8 +14,8 @@ routes.use((req, res, next) => {
 routes.post("/register", Account.SigupAccount);
 routes.post("/sigin", Account.SigInAccount);
 routes.get("/test", Middleware.Verify, Account.Test);
-routes.get("/user", Middleware.Verify, Middleware.IsUser, Account.Test);
-routes.get("/admin", Middleware.Verify, Middleware.IsAdmin, Account.Test);
-routes.get("/shipper", Middleware.Verify, Middleware.IsShipper, Account.Test);
-routes.get("/distributor", Middleware.Verify, Middleware.IsDistributor, Account.Test);
+routes.get("/user", Middleware.IsUser, Account.Test);
+routes.get("/admin", Middleware.IsAdmin, Account.Test);
+routes.get("/shipper", Middleware.IsShipper, Account.Test);
+
 module.exports = { routes };

@@ -20,18 +20,14 @@ const productSchema = mongoose.Schema(
       required: true,
       min: 0,
     },
-    IMG: {
+    category: {
       type: String,
+      enum: ['Leafy','Root','Cruciferous','Fruiting','Herbs'],
       required: true,
     },
-    category: {
-    type: String,
-      enum: ['Leafy','Root','Cruciferous','Fruiting','Herbs'],
- 
-    },
-    distributor: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Distributor",
+    IMG: {
+      type: String,
+      required: false,
     },
     productNameNormalized: {
       type: String,

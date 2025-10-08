@@ -158,8 +158,6 @@ const updateDeliverStatus = async (req, res) => {
 module.exports = {
   getAllOrders,
   getOrdersByUserId,
-  getOrdersByDistributorProducts,
-  getAllOrders,
   createOrder,
   updateDeliverStatus,
 };

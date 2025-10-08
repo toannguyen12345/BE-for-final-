@@ -1,9 +1,9 @@
 const mongoose = require("mongoose");
-require("dotenv").config();
 
 const configDatabase = () => {
   mongoose
-    .connect(process.env.MONGODB_URL)
+    .connect(process.env.MONGODB_URI || "mongodb://localhost:27017/beclone")
     .then(() => console.log("Connected!"));
 };
 module.exports = configDatabase;
+

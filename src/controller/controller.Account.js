@@ -1,6 +1,5 @@
 const Account = require("../models/Account");
 const User = require("../models/User.model");
-const Distributor = require("../models/Distributors.model");
 const role = require("../models/Role");
 const jwt = require("jsonwebtoken");
 
@@ -25,30 +24,18 @@ const SigupAccount = async (req, res) => {
     let checkRole = null;
     if (roles) {
       console.log(roles);
-      checkRole = await role.findOne({ _id: roles });
-      console.log(checkRole);
+      checkRole = await role.findOne({ roleName: roles });
+      if (checkRole) {
+        console.log("Found role:", checkRole.roleName);
+      } else {
+        console.log("Role not found:", roles, "- creating default user role");
+        checkRole = await role.findOne({ roleName: "user" });
+        if (!checkRole) {
+          checkRole = await role.create({ roleName: "user" });
+        }
+      }
     }
     console.log(checkRole);
-    if (checkRole && checkRole.roleName == "distributor") {
-      console.log("Distributor");
-      const distributor = new Distributor({
-        distributorName: userName,
-        distributorEmail: userEmail,
-        distributorPhone: phone,
-        distributorAddress: address,
-        distributorCountry: country,
-        IMG: img,
-      });
-      const savedUserNew = await distributor.save();
-      const user = new Account({
-        account,
-        password,
-        roles,
-        distributor: savedUserNew._id,
-      });
-      const UserNew = await user.save();
-      return res.status(200).send({ user: UserNew });
-    }
     const userNew = new User({
       userName,
       userEmail,
@@ -60,16 +47,19 @@ const SigupAccount = async (req, res) => {
       roles,
       user: savedUserNew._id,
     });
-    if (checkRole == null) {
-      console.log("vo");
-      const findRole = await role.findOne({ roleName: "user" });
-      console.log(findRole);
-      user.roles = [findRole._id];
+    if (checkRole) {
+      console.log("Using role:", checkRole.roleName);
+      user.roles = [checkRole._id];
     } else {
-      console.log("not");
-      const findRole = await role.findOne({ roleName: roles });
-      console.log(findRole);
-      user.roles = [findRole._id];
+      console.log("No role specified - using default user role");
+      const defaultRole = await role.findOne({ roleName: "user" });
+      if (defaultRole) {
+        user.roles = [defaultRole._id];
+      } else {
+        // Tạo role user mặc định nếu chưa có
+        const newDefaultRole = await role.create({ roleName: "user" });
+        user.roles = [newDefaultRole._id];
+      }
     }
 
     if (password == null) {
@@ -95,47 +85,19 @@ const SigInAccount = async (req, res) => {
     console.log("â", userFind);
     console.log(account);
     console.log(password);
+    // Nếu không tìm thấy tài khoản
+    if (!userFind) {
+      return res.status(401).send({ message: "Account not found" });
+    }
     const result = await Account.comparePassword(password, userFind.password);
     if (!result) {
       res.status(401).send({ message: "Invalid account or password" });
       return;
     }
-    if (userFind.roles[0].roleName === "distributor") {
-      const distributor = await Distributor.findById(userFind.distributor);
-      if (distributor && distributor.isActive === "no") {
-        return res.status(403).send({ message: "Tài khoản chưa được xác,hãy đợi xác thực" });
-      }
-      
-      const roleNames = userFind.roles.map((role) => role.roleName);
-      const idUserFind = userFind.distributor;
-      const idAccount = userFind._id;
-      const secret = process.env.SECRET_KEY;
-      const setTime = { expiresIn: "1h" };
-      if (distributor && distributor.isActive === "no") {
-        return res.status(403).send({ message: "Tài khoản chưa được xác,hãy đợi xác thực" });
-      }
-      if (!idUserFind) {
-        console.log("vo", idUserFind, idUserFind.user);
-        return res.status(404).send({
-          message: "Login success for admin - No user info available",
-        });
-      }
-      const token = jwt.sign(
-        { id: idUserFind, roles: roleNames, idAccount: idAccount._id },
-        secret,
-        setTime
-      );
-      return res.status(200).send({
-        message: "Login success",
-        token: token,
-      });
-    }
     const roleNames = userFind.roles.map((role) => role.roleName);
     const idUserFind = await Account.findOne({ account }).populate("roles");
 
-    const idDistributor =
-      (await Account.findOne({ account }).populate("distributor")) || "";
-    const secret = process.env.SECRET_KEY;
+    const secret = process.env.SECRET_KEY || "fallback-secret-key-123";
     const setTime = { expiresIn: "1h" };
     if (!idUserFind || !idUserFind.user || !userFind._id) {
       console.log("idUserFind", idUserFind);
@@ -166,11 +128,16 @@ const SigInAccount = async (req, res) => {
 };
 
 const Test = async (req, res) => {
-  const tem = await Account.find();
-  res.status(200).send({
-    message: "Test",
-    data: tem,
-  });
+  try {
+    // Tìm user theo ID từ token
+    const user = await Account.findById(req.userId).populate("roles");
+    if (!user) {
+      return res.status(404).send({ message: "User not found" });
+    }
+    res.status(200).send({ user });
+  } catch (error) {
+    res.status(500).send({ message: error.message });
+  }
 };
 
 module.exports = { SigupAccount, SigInAccount, Test };

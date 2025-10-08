@@ -1,17 +1,5 @@
 const mongoose = require("mongoose");
 const User = require("../models/User.model");
-const path = require("path");
-const fs = require("fs");
-const appRoot = require("app-root-path");
-
-const resolveImagePath = (folder, filename) =>
-  path.join(appRoot.path, "uploads", folder, filename);
-
-const deleteFileIfExists = (filePath) => {
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
-  }
-};
 
 const addUser = async (req, res) => {
   try {
@@ -22,11 +10,8 @@ const addUser = async (req, res) => {
     }
 
     const newUser = new User({
-      userName,
-      userBirthDay,
-      userEmail,
-      userAddress,
-      IMG: req.file ? req.file.filename : null,
+      ...req.body,
+      IMG: req.file ? req.file.path : null, // Get URL from Cloudinary
     });
 
     const savedUser = await newUser.save();
@@ -61,16 +46,15 @@ const listUsers = async (req, res) => {
 
 const deleteUserByID = async (req, res) => {
   try {
-    const ID = req.params.id;
+    const { id } = req.params;
+    const user = await User.findByIdAndDelete(id);
 
-    const user = await User.findByIdAndDelete(ID);
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    if (user.IMG) {
-      deleteFileIfExists(resolveImagePath("users", user.IMG));
-    }
+    // Note: This does not delete the image from Cloudinary.
+    // You might want to add that logic later.
 
     res.status(200).json({ message: "User deleted successfully" });
   } catch (error) {
@@ -81,33 +65,20 @@ const deleteUserByID = async (req, res) => {
 
 const updateUserById = async (req, res) => {
   try {
-    const ID = req.params.id;
-    const existingUser = await User.findById(ID);
+    const { id } = req.params;
+    const updates = req.body;
 
-    if (!existingUser) {
+    // If a new file is uploaded, add its Cloudinary path to the updates
+    if (req.file) {
+      updates.IMG = req.file.path;
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(id, updates, { new: true });
+
+    if (!updatedUser) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    const updates = { ...req.body };
-
-    if (req.file) {
-  
-      if (existingUser.IMG) {
-        deleteFileIfExists(resolveImagePath("users", existingUser.IMG));
-      }
-      let newFileName = req.file.filename;
-      if (updates.userName && updates.userName !== existingUser.userName) {
-        const newImageName = updates.userName.split(" ").join("_") + path.extname(req.file.filename);
-        const oldImagePath = resolveImagePath("users", req.file.filename);
-        const newImagePath = resolveImagePath("users", newImageName);
-        fs.renameSync(oldImagePath, newImagePath);
-
-        newFileName = newImageName;
-      }
-
-      updates.IMG = newFileName; 
-    }
-    const updatedUser = await User.findByIdAndUpdate(ID, updates, { new: true });
     res.status(200).json({
       message: "User updated successfully",
       user: updatedUser,

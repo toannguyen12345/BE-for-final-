@@ -6,18 +6,19 @@ const bcrypt = require("bcrypt");
 
 const Verify = async (req, res, next) => {
   const authHeader = req.headers["authorization"];
-  console.log("tést", authHeader);
   if (!authHeader) {
     return res.status(401).send({ message: "No token provided." });
   }
   const token = authHeader.split(" ")[1];
   console.log("2", token);
-  jwt.verify(token, process.env.SECRET_KEY, function (err, decoded) {
+  jwt.verify(
+    token,
+    process.env.SECRET_KEY || "fallback-secret-key-123",
+    (err, decoded) => {
     if (err) {
-      return res.status(403).send({ message: "Unauthorized." });
+      return res.status(401).send({ message: "Unauthorized!" });
     }
-    req.userId = decoded.idAccount;
-
+    req.userId = decoded.idAccount; // Lấy ID của Account
     next();
   });
 };
@@ -79,37 +80,6 @@ const IsUser = async (req, res, next) => {
   }
 };
 
-const IsDistributor = async (req, res, next) => {
-  try {
-    const temp = req.params.id;
-    console.log("h2", temp);
-    const user = await Account.findOne({ distributor: temp });
-    console.log("user", user);
-
-    if (!user) {
-      return res.status(404).send({ message: "Không tìm thấy người dùng." });
-    }
-
-    const role = await Role.findOne({ roleName: "distributor" });
-
-    if (!role) {
-      return res
-        .status(404)
-        .send({ message: "Không tìm thấy vai trò distributor." });
-    }
-
-    if (user.roles[0].toString() === role._id.toString()) {
-      next();
-    } else {
-      return res
-        .status(403)
-        .send({ message: "Không được phép: Yêu cầu vai trò distributor." });
-    }
-  } catch (err) {
-    console.error("Lỗi trong IsDistributor middleware:", err);
-    return res.status(500).send({ message: "Lỗi máy chủ nội bộ." });
-  }
-};
 const IsShipper = async (req, res, next) => {
   try {
     const temp = req.userId;
@@ -138,4 +108,4 @@ const IsShipper = async (req, res, next) => {
   }
 };
 
-module.exports = { Verify, IsAdmin, IsUser, IsDistributor, IsShipper };
+module.exports = { Verify, IsAdmin, IsUser, IsShipper };
