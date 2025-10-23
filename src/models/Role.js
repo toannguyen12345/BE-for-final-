@@ -7,6 +7,11 @@ const roles = new mongoose.Schema(
       type: String,
       required: true,
     },
+    roleCode: {
+      type: Number,
+      required: true,
+      unique: true,
+    },
   },
   { versionKey: false }
 );

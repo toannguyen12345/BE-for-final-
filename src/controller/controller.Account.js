@@ -21,19 +21,43 @@ const SigupAccount = async (req, res) => {
     if (checkAccount) {
       return res.status(409).json({ message: "Account already exists" });
     }
-    let checkRole = null;
-    if (roles) {
-      console.log(roles);
-      checkRole = await role.findOne({ roleName: roles });
-      if (checkRole) {
-        console.log("Found role:", checkRole.roleName);
-      } else {
-        console.log("Role not found:", roles, "- creating default user role");
-        checkRole = await role.findOne({ roleName: "user" });
-        if (!checkRole) {
-          checkRole = await role.create({ roleName: "user" });
+    const mapRoleInput = (inputRole) => {
+      if (!inputRole) return null;
+      const numeric = Number(inputRole);
+      if (!Number.isNaN(numeric)) {
+        switch (numeric) {
+          case 1:
+            return "user";
+          case 2:
+            return "admin";
+          case 3:
+            return "shipper";
+          default:
+            return null;
         }
       }
+
+      const normalized = String(inputRole).toLowerCase();
+      if (["user", "admin", "shipper"].includes(normalized)) {
+        return normalized;
+      }
+      return null;
+    };
+
+    const desiredRoleName = mapRoleInput(roles) || "user";
+    let checkRole = await role.findOne({ roleName: desiredRoleName });
+
+    if (!checkRole) {
+      // Nếu role chưa tồn tại (trường hợp DB chưa seed), tạo mới dựa theo mapping mặc định
+      const roleCodeMap = {
+        user: 1,
+        admin: 2,
+        shipper: 3,
+      };
+      checkRole = await role.create({
+        roleName: desiredRoleName,
+        roleCode: roleCodeMap[desiredRoleName],
+      });
     }
     console.log(checkRole);
     const userNew = new User({
@@ -44,23 +68,9 @@ const SigupAccount = async (req, res) => {
     const user = new Account({
       account,
       password,
-      roles,
+      roles: [checkRole._id],
       user: savedUserNew._id,
     });
-    if (checkRole) {
-      console.log("Using role:", checkRole.roleName);
-      user.roles = [checkRole._id];
-    } else {
-      console.log("No role specified - using default user role");
-      const defaultRole = await role.findOne({ roleName: "user" });
-      if (defaultRole) {
-        user.roles = [defaultRole._id];
-      } else {
-        // Tạo role user mặc định nếu chưa có
-        const newDefaultRole = await role.create({ roleName: "user" });
-        user.roles = [newDefaultRole._id];
-      }
-    }
 
     if (password == null) {
       res.status(400).send({
@@ -98,7 +108,7 @@ const SigInAccount = async (req, res) => {
     const idUserFind = await Account.findOne({ account }).populate("roles");
 
     const secret = process.env.SECRET_KEY || "fallback-secret-key-123";
-    const setTime = { expiresIn: "1h" };
+    const setTime = { expiresIn: "365d" }; // 1 năm
     if (!idUserFind || !idUserFind.user || !userFind._id) {
       console.log("idUserFind", idUserFind);
       console.log("idUserFind user", idUserFind.user);
@@ -111,7 +121,7 @@ const SigInAccount = async (req, res) => {
 
     console.log("user123", idUserFind);
     const token = jwt.sign(
-      { id: idUserFind.user._id, roles: roleNames, idAccount: userFind._id },
+      { id: idUserFind.user._id, idAccount: userFind._id, account: userFind.account, roles: roleNames },
       secret,
       setTime
     );

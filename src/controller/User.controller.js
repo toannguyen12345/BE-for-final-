@@ -1,5 +1,18 @@
 const mongoose = require("mongoose");
 const User = require("../models/User.model");
+const Account = require("../models/Account");
+const path = require("path");
+const fs = require("fs");
+
+// Helper function để resolve image path
+const resolveImagePath = (folder, filename) => {
+  return path.join(__dirname, "../../uploads", folder, filename);
+};
+
+// Helper function để validate MongoDB ObjectId
+const isValidObjectId = (id) => {
+  return mongoose.Types.ObjectId.isValid(id);
+};
 
 const addUser = async (req, res) => {
   try {
@@ -28,11 +41,33 @@ const addUser = async (req, res) => {
 const listUsers = async (req, res) => {
   try {
     const users = await User.find({});
+    const userIds = users.map((user) => user._id);
+    const accounts = await Account.find({ user: { $in: userIds } })
+      .populate("roles", "roleName roleCode")
+      .select("user roles");
+
+    const accountByUser = new Map();
+    accounts.forEach((account) => {
+      if (account.user) {
+        accountByUser.set(account.user.toString(), account);
+      }
+    });
+
     const updatedUsers = users.map((user) => {
       const userObj = user.toObject();
-      if (userObj.IMG) {
-        const imagePath = resolveImagePath("users", userObj.IMG);
-        userObj.IMG = fs.existsSync(imagePath) ? `/uploads/users/${userObj.IMG}` : null;
+      // IMG từ Cloudinary là URL, trả về trực tiếp
+      // Không cần kiểm tra file local vì Cloudinary đã lưu trữ
+
+      const account = accountByUser.get(user._id.toString());
+      if (account) {
+        userObj.accountId = account._id;
+        userObj.roles = account.roles.map((role) => ({
+          roleName: role.roleName,
+          roleCode: role.roleCode,
+        }));
+      } else {
+        userObj.accountId = null;
+        userObj.roles = [];
       }
       return userObj;
     });
@@ -47,7 +82,14 @@ const listUsers = async (req, res) => {
 const deleteUserByID = async (req, res) => {
   try {
     const { id } = req.params;
-    const user = await User.findByIdAndDelete(id);
+    const trimmedId = id.trim();
+
+    // Validate ObjectId
+    if (!isValidObjectId(trimmedId)) {
+      return res.status(400).json({ message: "Invalid user ID format" });
+    }
+
+    const user = await User.findByIdAndDelete(trimmedId);
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
@@ -66,6 +108,13 @@ const deleteUserByID = async (req, res) => {
 const updateUserById = async (req, res) => {
   try {
     const { id } = req.params;
+    const trimmedId = id.trim();
+
+    // Validate ObjectId
+    if (!isValidObjectId(trimmedId)) {
+      return res.status(400).json({ message: "Invalid user ID format" });
+    }
+
     const updates = req.body;
 
     // If a new file is uploaded, add its Cloudinary path to the updates
@@ -73,7 +122,7 @@ const updateUserById = async (req, res) => {
       updates.IMG = req.file.path;
     }
 
-    const updatedUser = await User.findByIdAndUpdate(id, updates, { new: true });
+    const updatedUser = await User.findByIdAndUpdate(trimmedId, updates, { new: true });
 
     if (!updatedUser) {
       return res.status(404).json({ message: "User not found" });
@@ -102,17 +151,37 @@ const findUserByName = async (req, res) => {
 
 const findUserByID = async (req, res) => {
   try {
-    const ID = req.params.id;
+    const ID = req.params.id.trim();
+
+    // Validate ObjectId
+    if (!isValidObjectId(ID)) {
+      return res.status(400).json({ message: "Invalid user ID format" });
+    }
+
     const user = await User.findById(ID);
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
     const userObj = user.toObject();
-    if (userObj.IMG) {
-      const imagePath = resolveImagePath("users", userObj.IMG);
-      userObj.IMG = fs.existsSync(imagePath) ? `/uploads/users/${userObj.IMG}` : null;
+    // IMG từ Cloudinary là URL, trả về trực tiếp
+    // Không cần kiểm tra file local vì Cloudinary đã lưu trữ
+    
+    const account = await Account.findOne({ user: user._id })
+      .populate("roles", "roleName roleCode")
+      .select("user roles");
+
+    if (account) {
+      userObj.accountId = account._id;
+      userObj.roles = account.roles.map((role) => ({
+        roleName: role.roleName,
+        roleCode: role.roleCode,
+      }));
+    } else {
+      userObj.accountId = null;
+      userObj.roles = [];
     }
+
     res.status(200).json({ user: userObj });
   } catch (error) {
     console.error("Error finding user by ID:", error);
@@ -125,13 +194,36 @@ const getUserById = async (req, res, next) => {
   try {
     // const user = await User.find({ _id: req.params.id });
     // const user = await User.findOne({ _id: req.params.id });
-    const user = await User.findById(req.params.id);
+    const trimmedId = req.params.id.trim();
+
+    // Validate ObjectId
+    if (!isValidObjectId(trimmedId)) {
+      return res.status(400).json({ message: "Invalid user ID format" });
+    }
+
+    const user = await User.findById(trimmedId);
     console.log(req.params.id);
     console.log(user);
     if (!user) {
       return res.status(404).json({ message: "User not found!!!" });
     }
-    res.status(200).json({ user });
+    const account = await Account.findOne({ user: user._id })
+      .populate("roles", "roleName roleCode")
+      .select("user roles");
+
+    const userObj = user.toObject();
+    if (account) {
+      userObj.accountId = account._id;
+      userObj.roles = account.roles.map((role) => ({
+        roleName: role.roleName,
+        roleCode: role.roleCode,
+      }));
+    } else {
+      userObj.accountId = null;
+      userObj.roles = [];
+    }
+
+    res.status(200).json({ user: userObj });
   } catch (error) {
     console.log(error);
     next(error);
