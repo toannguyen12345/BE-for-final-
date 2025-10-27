@@ -230,6 +230,53 @@ const getUserById = async (req, res, next) => {
   }
 };
 
+/**
+ * Lấy thông tin user hiện tại từ token
+ * Sử dụng req.userId từ middleware Auth
+ */
+const getMe = async (req, res) => {
+  try {
+    const accountId = req.userId; // Từ middleware Verify
+
+    if (!accountId) {
+      return res.status(401).json({ message: "Unauthorized: No token provided" });
+    }
+
+    // Tìm Account để lấy user ID
+    const account = await Account.findById(accountId).populate("roles", "roleName roleCode");
+
+    if (!account || !account.user) {
+      return res.status(404).json({ message: "Account or User not found" });
+    }
+
+    // Tìm User
+    const user = await User.findById(account.user);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const userObj = user.toObject();
+    // IMG từ Cloudinary là URL, trả về trực tiếp
+    
+    if (account) {
+      userObj.accountId = account._id;
+      userObj.roles = account.roles.map((role) => ({
+        roleName: role.roleName,
+        roleCode: role.roleCode,
+      }));
+    } else {
+      userObj.accountId = null;
+      userObj.roles = [];
+    }
+
+    res.status(200).json({ user: userObj });
+  } catch (error) {
+    console.error("Error getting current user:", error);
+    res.status(500).json({ message: "Internal Server Error", error: error.message });
+  }
+};
+
 module.exports = {
   addUser,
   listUsers,
@@ -237,4 +284,5 @@ module.exports = {
   updateUserById,
   findUserByName,
   findUserByID,
+  getMe,
 };
